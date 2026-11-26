@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, LogOut } from 'lucide-react';
 import { BrandLogo } from '../../components/BrandLogo';
 import { Sticker } from '../../components/Stickers';
+import { MathBgTexture } from '../../components/MathBgTexture';
 
 export function JoinPage({
   classrooms,
@@ -44,8 +45,11 @@ export function JoinPage({
   };
 
   return (
-    <div className="min-h-screen bg-brand-primary font-fredoka text-brand-text flex flex-col relative overflow-x-hidden">
-      <header className="max-w-[1120px] w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+    <div className="min-h-screen student-shell-bg font-fredoka text-brand-text flex flex-col relative overflow-x-hidden">
+      {/* Geometric math background texture */}
+      <MathBgTexture opacity="opacity-[0.08]" />
+
+      <header className="relative z-10 max-w-[1120px] w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
         <BrandLogo variant="light" onClick={onBackToLanding} />
         <button
           type="button"

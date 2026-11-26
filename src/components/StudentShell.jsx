@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Home, User, ArrowLeft, LogOut, X, ArrowRightLeft } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { Sticker } from './Stickers';
+import { MathBgTexture } from './MathBgTexture';
 
 export function StudentShell({
   student,
@@ -18,16 +19,12 @@ export function StudentShell({
   const [confirmLeave, setConfirmLeave] = useState(false);
 
   return (
-    <div className="min-h-screen bg-brand-primary relative overflow-x-hidden font-fredoka text-brand-text">
-      {/* Subtle flat geometric shapes at <=10% opacity in Deep Violet (NO gradients) */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full bg-brand-violet opacity-15" />
-        <div className="absolute top-1/3 -right-16 w-64 h-64 rounded-3xl rotate-12 bg-brand-violet opacity-15" />
-        <div className="absolute bottom-12 left-10 w-44 h-44 rounded-full bg-brand-violet opacity-10" />
-      </div>
+    <div className="min-h-screen student-shell-bg relative overflow-x-hidden font-fredoka text-brand-text">
+      {/* Geometric math background texture */}
+      <MathBgTexture opacity="opacity-[0.08]" />
 
       {/* Sticky Header (72px desktop / 64px mobile) */}
-      <header className="sticky top-0 z-30 h-16 sm:h-[72px] bg-brand-primary border-b-2 border-brand-violet/30">
+      <header className="sticky top-0 z-30 h-16 sm:h-[72px] bg-white/10 backdrop-blur-sm border-b border-white/20">
         <div className="max-w-[1120px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
           <BrandLogo variant="light" onClick={() => onNavigate('student-dashboard')} />
 

@@ -2,15 +2,13 @@ import React from 'react';
 import { ArrowRight, GraduationCap, Play, Sparkles, CheckCircle2, Trophy } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { Sticker } from '../components/Stickers';
+import { MathBgTexture } from '../components/MathBgTexture';
 
 export function LandingPage({ onSelectStudent, onSelectTeacher }) {
   return (
-    <div className="min-h-screen bg-brand-primary font-fredoka text-brand-text relative overflow-x-hidden flex flex-col">
-      {/* Subtle flat background shapes */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-brand-violet opacity-20" />
-        <div className="absolute top-1/2 -right-24 w-72 h-72 rounded-3xl rotate-12 bg-brand-violet opacity-15" />
-      </div>
+    <div className="min-h-screen student-shell-bg font-fredoka text-brand-text relative overflow-x-hidden flex flex-col">
+      {/* Geometric math background texture */}
+      <MathBgTexture opacity="opacity-[0.08]" />
 
       {/* Top Header */}
       <header className="relative z-10 max-w-[1120px] w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">

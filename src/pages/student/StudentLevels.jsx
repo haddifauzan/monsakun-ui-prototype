@@ -182,42 +182,71 @@ export function StudentLevels({ student, classroom, levels, questions, onPlayQue
                 {!isLocked && isExpanded && (
                   <div className="px-5 sm:px-6 pb-6 pt-3 border-t-2 border-brand-border bg-brand-bg/40 rounded-b-[22px]">
                     <p className="text-sm font-bold uppercase tracking-wider text-brand-muted-strong mb-3">
-                      Daftar Soal di Level {lvl.order}
+                      Daftar Soal di Level {lvl.order} (Kerjakan berurutan dari Soal 1)
                     </p>
                     <div className="flex flex-wrap gap-3">
                       {lvl.questionIds.map((qId, idx) => {
                         const q = questions.find((item) => item.id === qId);
                         const done = student.completedQuestionIds.includes(qId);
                         const attempted = student.attemptedQuestionIds.includes(qId);
+                        // Sequential question lock: question 1 is unlocked, next questions require previous to be completed
+                        const isQuestionUnlocked = idx === 0 || student.completedQuestionIds.includes(lvl.questionIds[idx - 1]);
 
                         return (
                           <button
                             key={qId}
                             type="button"
-                            onClick={() => onPlayQuestion(qId)}
-                            className={`h-14 min-w-[160px] px-4 rounded-2xl border-2 font-bold text-lg flex items-center gap-3 transition-all hover:-translate-y-0.5 shadow-sm ${
-                              done
-                                ? 'bg-tint-green border-brand-green text-brand-text'
+                            disabled={!isQuestionUnlocked}
+                            onClick={() => {
+                              if (isQuestionUnlocked) {
+                                onPlayQuestion(qId);
+                              } else {
+                                setToastMsg(`Selesaikan Soal ${idx} terlebih dahulu!`);
+                                setTimeout(() => setToastMsg(''), 2500);
+                              }
+                            }}
+                            className={`h-14 min-w-[160px] px-4 rounded-2xl border-2 font-bold text-lg flex items-center gap-3 transition-all shadow-sm ${
+                              !isQuestionUnlocked
+                                ? 'bg-brand-disabled/70 border-brand-border text-brand-muted-strong cursor-not-allowed opacity-60'
+                                : done
+                                ? 'bg-tint-green border-brand-green text-brand-text hover:-translate-y-0.5'
                                 : attempted
-                                ? 'bg-tint-yellow border-brand-yellow text-brand-text'
-                                : 'bg-white border-brand-border text-brand-text hover:border-brand-primary'
+                                ? 'bg-tint-yellow border-brand-yellow text-brand-text hover:-translate-y-0.5'
+                                : 'bg-white border-brand-border text-brand-text hover:border-brand-primary hover:-translate-y-0.5'
                             }`}
                           >
                             <span
                               className={`w-9 h-9 rounded-full flex items-center justify-center text-base font-bold tabular-nums shrink-0 ${
-                                done
+                                !isQuestionUnlocked
+                                  ? 'bg-white text-brand-muted-strong border border-brand-border'
+                                  : done
                                   ? 'bg-brand-green text-brand-text'
                                   : attempted
                                   ? 'bg-brand-yellow text-brand-text'
                                   : 'bg-tint-violet text-brand-primary-ink'
                               }`}
                             >
-                              {done ? <Check className="w-5 h-5" /> : attempted ? <CircleDot className="w-5 h-5" /> : idx + 1}
+                              {!isQuestionUnlocked ? (
+                                <Lock className="w-4 h-4 text-brand-muted-strong" />
+                              ) : done ? (
+                                <Check className="w-5 h-5" />
+                              ) : attempted ? (
+                                <CircleDot className="w-5 h-5" />
+                              ) : (
+                                idx + 1
+                              )}
                             </span>
                             <div className="text-left leading-tight">
-                              <span className="block text-sm font-bold">Soal {idx + 1}</span>
+                              <span className="block text-sm font-bold flex items-center gap-1.5">
+                                <span>Soal {idx + 1}</span>
+                                {!isQuestionUnlocked && (
+                                  <span className="text-[10px] uppercase font-semibold text-brand-muted-strong px-1.5 py-0.5 bg-brand-disabled rounded">
+                                    Terkunci
+                                  </span>
+                                )}
+                              </span>
                               <span className="block text-xs font-medium text-brand-muted-strong tabular-nums">
-                                {q?.operation}
+                                {!isQuestionUnlocked ? 'Terkunci' : q?.operation}
                               </span>
                             </div>
                           </button>

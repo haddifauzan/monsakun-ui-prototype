@@ -5,6 +5,7 @@ import {
   INITIAL_LEVELS,
   INITIAL_QUESTIONS,
   INITIAL_STUDENTS,
+  MAX_QUESTIONS_PER_LEVEL,
 } from './data/mockData';
 import { registerCustomAnswerKey, getTeacherAnswerKey } from './api/mockApi';
 
@@ -38,6 +39,9 @@ export default function App() {
   const [activeStudentId, setActiveStudentId] = useState('stu-1'); // Default Salsa for quick prototype exploration
   const [activeQuestionId, setActiveQuestionId] = useState('q-3');
   const [selectedClassroomId, setSelectedClassroomId] = useState('cls-4a');
+  const [editorClassroomId, setEditorClassroomId] = useState('cls-4a');
+  const [editorLevelOrder, setEditorLevelOrder] = useState(1);
+  const [editorTemplateQuestion, setEditorTemplateQuestion] = useState(null);
 
   // Teacher Question Preview Modal
   const [previewQuestion, setPreviewQuestion] = useState(null);
@@ -238,6 +242,26 @@ export default function App() {
     );
   };
 
+  const handleDeleteQuestionFromLevel = (levelId, questionId) => {
+    setLevels((prev) =>
+      prev.map((l) =>
+        l.id === levelId
+          ? { ...l, questionIds: l.questionIds.filter((id) => id !== questionId) }
+          : l
+      )
+    );
+  };
+
+  const handleOpenEditorForLevel = (classroomId, levelOrder = 1, templateQuestion = null) => {
+    if (classroomId) {
+      setSelectedClassroomId(classroomId);
+      setEditorClassroomId(classroomId);
+    }
+    setEditorLevelOrder(levelOrder || 1);
+    setEditorTemplateQuestion(templateQuestion || null);
+    setRoute('teacher-editor');
+  };
+
   const handleSaveCustomQuestion = ({
     operation,
     instruction,
@@ -249,6 +273,12 @@ export default function App() {
     hint,
     targetLevelId,
   }) => {
+    const targetLvl = levels.find((l) => l.id === targetLevelId);
+    if (targetLvl && targetLvl.questionIds.length >= 10) {
+      alert('Level ini sudah mencapai batas maksimal 10 soal.');
+      return;
+    }
+
     const newId = `q-custom-${Date.now()}`;
     const newQ = {
       id: newId,
@@ -404,8 +434,8 @@ export default function App() {
         { label: selectedClassroom?.name || 'Detail Kelas' },
       ];
     }
-    if (route === 'teacher-predefined') return [{ label: 'Soal Bawaan' }];
-    if (route === 'teacher-editor') return [{ label: 'Soal Saya' }, { label: 'Editor Soal Mandiri' }];
+    if (route === 'teacher-predefined') return [{ label: 'Soal Bawaan (Referensi)' }];
+    if (route === 'teacher-editor') return [{ label: 'Buat Soal' }, { label: 'Editor Soal Mandiri' }];
     return [{ label: 'Dashboard' }];
   };
 
@@ -457,9 +487,9 @@ export default function App() {
             levels={levels}
             questions={questions}
             onRemoveStudent={handleRemoveStudent}
-            onReorderLevel={handleReorderLevel}
             onTogglePublishLevel={handleTogglePublishLevel}
-            onAddLevel={handleAddLevel}
+            onOpenEditorForLevel={handleOpenEditorForLevel}
+            onDeleteQuestionFromLevel={handleDeleteQuestionFromLevel}
             onPreviewQuestion={(q) => {
               setPreviewQuestion(q);
               setShowAnswerKey(false);
@@ -478,14 +508,26 @@ export default function App() {
               setShowAnswerKey(false);
             }}
             onAddToLevel={handleAddQuestionToLevel}
+            onOpenEditorWithTemplate={(q) =>
+              handleOpenEditorForLevel(selectedClassroomId, q.levelOrder, q)
+            }
           />
         )}
 
         {route === 'teacher-editor' && (
           <QuestionEditor
-            levels={levels}
             classrooms={classrooms}
+            levels={levels}
+            questions={questions}
+            initialClassroomId={editorClassroomId}
+            initialLevelOrder={editorLevelOrder}
+            initialTemplateQuestion={editorTemplateQuestion}
             onSaveCustomQuestion={handleSaveCustomQuestion}
+            onDeleteQuestionFromLevel={handleDeleteQuestionFromLevel}
+            onPreviewQuestion={(q) => {
+              setPreviewQuestion(q);
+              setShowAnswerKey(false);
+            }}
           />
         )}
       </TeacherShell>

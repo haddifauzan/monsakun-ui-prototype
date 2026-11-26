@@ -36,6 +36,7 @@ export function PlayBoard({
   const cards = question?.cards || [];
 
   const [slots, setSlots] = useState(() => Array(slotCount).fill(null));
+  const [selectedCardId, setSelectedCardId] = useState(null);
   const [dragPayload, setDragPayload] = useState(null); // { cardId, fromSlotIdx: number | null }
   const [dragOverSlot, setDragOverSlot] = useState(null);
   const [announcement, setAnnouncement] = useState('');
@@ -53,6 +54,7 @@ export function PlayBoard({
   // Reset board when question or slot count changes
   useEffect(() => {
     setSlots(Array(Math.max(1, question?.requiredSlots || 3)).fill(null));
+    setSelectedCardId(null);
     setFeedback(null);
     setAttemptCount(0);
     setHintAvailable(false);
@@ -72,21 +74,47 @@ export function PlayBoard({
   }, [hintModalOpen]);
 
   const placedIds = new Set(slots.filter(Boolean));
-  const poolCards = cards.filter((c) => !placedIds.has(c.id));
   const allFilled = slots.length === slotCount && slots.every(Boolean);
 
   const getCardById = (id) => cards.find((c) => c.id === id);
 
-  // Tap-to-place from pool -> first empty slot
+  // Place card into specific slot (handles tap-to-place or slot-to-slot)
+  const placeCardInSlot = (cardId, targetIdx, fromSlotIdx = null) => {
+    if (submitting) return;
+    setFeedback(null);
+    setSlots((prev) => {
+      const next = [...prev];
+      const existingAtTarget = next[targetIdx];
+      if (fromSlotIdx !== null && fromSlotIdx !== targetIdx) {
+        // Swap between slots
+        next[targetIdx] = cardId;
+        next[fromSlotIdx] = existingAtTarget;
+      } else {
+        // Remove if already in another slot, then place
+        const oldIdx = next.indexOf(cardId);
+        if (oldIdx !== -1) next[oldIdx] = null;
+        next[targetIdx] = cardId;
+      }
+      return next;
+    });
+    setSelectedCardId(null);
+    const card = getCardById(cardId);
+    if (card) setAnnouncement(`Kartu "${card.text}" ditempatkan di kotak ${targetIdx + 1}.`);
+  };
+
+  // Tap-to-place from pool -> first empty slot or currently selected
   const handleTapPoolCard = (card) => {
     if (submitting) return;
+    if (selectedCardId === card.id) {
+      setSelectedCardId(null);
+      return;
+    }
     const emptyIdx = slots.findIndex((s) => s === null);
-    if (emptyIdx === -1) return;
-    const next = [...slots];
-    next[emptyIdx] = card.id;
-    setSlots(next);
-    setFeedback(null);
-    setAnnouncement(`Kartu "${card.text}" ditempatkan di kotak ${emptyIdx + 1}.`);
+    if (emptyIdx !== -1) {
+      placeCardInSlot(card.id, emptyIdx, null);
+    } else {
+      setSelectedCardId(card.id);
+    }
   };
 
   // Remove card from slot back to pool
@@ -96,6 +124,7 @@ export function PlayBoard({
     const next = [...slots];
     next[slotIdx] = null;
     setSlots(next);
+    setSelectedCardId(null);
     setFeedback(null);
     if (card) setAnnouncement(`Kartu "${card.text}" dikembalikan ke baki kartu.`);
   };
@@ -103,6 +132,7 @@ export function PlayBoard({
   const handleClearAll = () => {
     if (submitting) return;
     setSlots(Array(slotCount).fill(null));
+    setSelectedCardId(null);
     setFeedback(null);
     setAnnouncement('Semua kotak jawaban dikosongkan.');
   };
@@ -121,23 +151,8 @@ export function PlayBoard({
     if (!dragPayload || submitting) return;
 
     const { cardId, fromSlotIdx } = dragPayload;
-    const next = [...slots];
-
-    if (fromSlotIdx === null) {
-      // Pool -> Slot (swap if occupied: displaced returns to pool)
-      next[targetSlotIdx] = cardId;
-    } else if (fromSlotIdx !== targetSlotIdx) {
-      // Slot <-> Slot swap
-      const temp = next[targetSlotIdx];
-      next[targetSlotIdx] = cardId;
-      next[fromSlotIdx] = temp;
-    }
-
-    setSlots(next);
+    placeCardInSlot(cardId, targetSlotIdx, fromSlotIdx);
     setDragPayload(null);
-    setFeedback(null);
-    const card = getCardById(cardId);
-    if (card) setAnnouncement(`Kartu "${card.text}" dipindahkan ke kotak ${targetSlotIdx + 1}.`);
   };
 
   const handleDropOnPool = (e) => {
@@ -194,9 +209,7 @@ export function PlayBoard({
       }
       setShaking(true);
       setTimeout(() => setShaking(false), 300);
-      if (res.hintAvailable) {
-        setHintAvailable(true);
-      }
+      setHintAvailable(true);
       setFeedback({ type: 'incorrect' });
       setAnnouncement('Belum tepat. Coba lagi ya! Kartu tetap berada di kotak agar bisa diperbaiki.');
     }
@@ -222,208 +235,250 @@ export function PlayBoard({
       <div className="bg-white rounded-[28px] border-2 border-brand-border shadow-sticker p-5 sm:p-8">
         {/* Instruction & Target Formula */}
         <div className="text-center mb-6 sm:mb-7">
-          <p className="text-lg sm:text-[22px] font-medium text-brand-text leading-snug mb-3">
-            {question.instruction || 'Susun kartu menjadi soal cerita yang cocok dengan rumus'}
+          <p className="text-lg sm:text-[21px] font-medium text-brand-text leading-snug mb-3.5">
+            {question.instruction || 'Susun 3 kartu menjadi soal cerita yang cocok dengan rumus'}
           </p>
-          <div className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-2xl bg-tint-violet border-2 border-brand-border">
-            <span className="text-3xl sm:text-5xl font-bold text-brand-violet tabular-nums tracking-tight">
-              {question.operation || '6 × 3 = ?'}
+          <div className="inline-flex items-center justify-center px-7 sm:px-9 py-3 rounded-[20px] bg-[#6827C7] text-white shadow-[0_4px_0_#4E1A99]">
+            <span className="text-3xl sm:text-[42px] font-bold tabular-nums tracking-wide leading-none">
+              {question.operation || '12 + 8 = ?'}
             </span>
           </div>
         </div>
 
-        {/* Section 1: Answer Slots (JAWABANMU) */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-brand-muted-strong">
-              Jawabanmu ({slots.filter(Boolean).length}/{slotCount})
-            </h2>
-            <button
-              type="button"
-              onClick={handleClearAll}
-              disabled={slots.every((s) => s === null) || submitting}
-              className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full text-sm font-semibold border-2 border-brand-border text-brand-text hover:bg-brand-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>Kosongkan</span>
-            </button>
-          </div>
-
-          <div
-            className={`grid gap-3 ${
-              slotCount <= 3
-                ? 'grid-cols-1 md:grid-cols-3'
-                : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
-            } ${shaking ? 'animate-wiggle' : ''}`}
-          >
-            {slots.map((cardId, idx) => {
-              const card = cardId ? getCardById(cardId) : null;
-              const isDragOver = dragOverSlot === idx;
-              const isErrorState = feedback?.type === 'incorrect';
-              const isCorrectState = feedback?.type === 'correct';
-
-              let slotStyle = 'border-dashed border-brand-border bg-brand-bg/50';
-              if (isDragOver) {
-                slotStyle = 'border-solid border-brand-primary bg-tint-primary scale-[1.02]';
-              } else if (isCorrectState) {
-                slotStyle = 'border-solid border-brand-green bg-tint-green';
-              } else if (isErrorState) {
-                slotStyle = 'border-solid border-brand-coral-ink bg-tint-coral/60';
-              } else if (card) {
-                slotStyle = 'border-solid border-brand-violet/40 bg-tint-violet';
-              }
-
-              return (
-                <div
-                  key={idx}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragOverSlot(idx);
-                  }}
-                  onDragLeave={() => setDragOverSlot(null)}
-                  onDrop={(e) => handleDropOnSlot(e, idx)}
-                  className={`min-h-[104px] rounded-2xl border-[3px] p-3.5 transition-all flex flex-col justify-between ${slotStyle}`}
+        {/* Two-Pane Board: Left JAWABANMU, Right KARTU CERITA */}
+        <div className="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Section 1: Answer Slots (JAWABANMU) */}
+          <div className="lg:col-span-6">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-semibold text-[#6827C7] tracking-wide">
+                JAWABANMU
+              </h2>
+              {placedIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  disabled={submitting}
+                  className="text-sm font-medium text-[#1F61B8] hover:underline inline-flex items-center gap-1"
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-lg font-bold text-brand-primary-ink inline-flex items-center gap-1">
-                      <span>{ORDINALS[idx] || idx + 1}</span>
-                      {isCorrectState && <Check className="w-4 h-4 text-brand-green-ink" />}
-                      {isErrorState && <RotateCcw className="w-4 h-4 text-brand-coral-ink" />}
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Ulangi susunan</span>
+                </button>
+              )}
+            </div>
+
+            <div className={`space-y-3 ${shaking ? 'animate-wiggle' : ''}`}>
+              {slots.map((cardId, idx) => {
+                const card = cardId ? getCardById(cardId) : null;
+                const isDragOver = dragOverSlot === idx;
+                const isErrorState = feedback?.type === 'incorrect';
+                const isCorrectState = feedback?.type === 'correct';
+                const isTargetForTap = Boolean(selectedCardId);
+
+                let slotStyle = 'bg-[#E9DEFA]/70 border-2 border-dashed border-[#6827C7]';
+                if (isCorrectState) {
+                  slotStyle = 'bg-[#D5F4EA] border-2 border-[#19B98C]';
+                } else if (isErrorState) {
+                  slotStyle = 'bg-[#FDE0E0]/45 border-2 border-[#F45B5B]';
+                } else if (isDragOver) {
+                  slotStyle = 'bg-[#FFF3CC] border-2 border-solid border-[#FFC928] scale-[1.01]';
+                } else if (card) {
+                  slotStyle = 'bg-white border-2 border-[#6827C7] shadow-sm';
+                } else if (isTargetForTap) {
+                  slotStyle = 'bg-[#FFF3CC]/70 border-2 border-dashed border-[#D9A400] cursor-pointer';
+                }
+
+                return (
+                  <div
+                    key={idx}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOverSlot(idx);
+                    }}
+                    onDragLeave={() => setDragOverSlot(null)}
+                    onDrop={(e) => handleDropOnSlot(e, idx)}
+                    onClick={() => {
+                      if (selectedCardId) {
+                        placeCardInSlot(selectedCardId, idx, null);
+                      }
+                    }}
+                    className={`min-h-[72px] rounded-[20px] p-3 flex items-center gap-3 transition-all ${slotStyle}`}
+                  >
+                    {/* Numbered badge */}
+                    <span
+                      className={`w-9 h-9 rounded-full font-bold text-lg flex items-center justify-center shrink-0 ${
+                        isCorrectState
+                          ? 'bg-[#19B98C] text-[#333344]'
+                          : 'bg-[#6827C7] text-white'
+                      }`}
+                    >
+                      {isCorrectState ? <Check className="w-5 h-5 stroke-[2.8]" /> : idx + 1}
                     </span>
-                    {card && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFromSlot(idx)}
-                        disabled={submitting}
-                        aria-label={`Hapus kartu dari kotak ${idx + 1}`}
-                        className="w-11 h-11 -mr-1.5 -mt-1.5 rounded-full bg-white text-brand-text hover:bg-tint-coral hover:text-brand-coral-ink flex items-center justify-center border border-brand-border transition-colors"
+
+                    {card ? (
+                      <div
+                        draggable={!submitting}
+                        onDragStart={(e) => handleDragStart(e, card.id, idx)}
+                        className="flex-1 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing"
                       >
-                        <X className="w-4 h-4" />
-                      </button>
+                        <span className="text-lg sm:text-[19px] font-medium text-[#333344] leading-snug">
+                          {card.text}
+                        </span>
+                        {!isCorrectState && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveFromSlot(idx);
+                            }}
+                            disabled={submitting}
+                            aria-label={`Hapus kartu dari slot ${idx + 1}`}
+                            className="w-9 h-9 rounded-full bg-[#F7F5FC] hover:bg-[#FDE0E0] text-[#666677] hover:text-[#C62F2F] flex items-center justify-center shrink-0 transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex-1 text-base text-[#666677] font-medium">
+                        {isDragOver
+                          ? 'Lepaskan kartu di sini'
+                          : isTargetForTap
+                          ? 'Ketuk di sini untuk menaruh kartu'
+                          : 'Taruh kartu di sini'}
+                      </div>
                     )}
                   </div>
+                );
+              })}
+            </div>
+          </div>
 
-                  {card ? (
+          {/* Section 2: Sentence Card Pool (KARTU CERITA) */}
+          <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleDropOnPool}
+            className="lg:col-span-6"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-semibold text-[#666677] tracking-wide">
+                KARTU CERITA
+              </h2>
+              <span className="text-sm text-[#666677]">Tarik atau ketuk kartu</span>
+            </div>
+
+            <div className="space-y-3">
+              {cards.map((card) => {
+                const isPlaced = placedIds.has(card.id);
+                const isSelected = selectedCardId === card.id;
+
+                if (isPlaced) {
+                  return (
                     <div
-                      draggable={!submitting}
-                      onDragStart={(e) => handleDragStart(e, card.id, idx)}
-                      className="cursor-grab active:cursor-grabbing flex items-start gap-2"
+                      key={card.id}
+                      aria-hidden="true"
+                      className="min-h-[64px] rounded-[20px] border-2 border-dashed border-[#E6E1F2] bg-[#E9DEFA]/35 flex items-center justify-center text-sm text-[#666677]"
                     >
-                      <GripVertical className="w-4 h-4 text-brand-muted-strong shrink-0 mt-1" aria-hidden="true" />
-                      <p className="text-[18px] sm:text-[19px] font-medium text-brand-text leading-snug">
-                        {card.text}
-                      </p>
+                      Kartu sedang dipakai
                     </div>
-                  ) : (
-                    <p className="text-base text-brand-muted-strong py-2">
-                      Taruh kartu di sini
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+                  );
+                }
+
+                return (
+                  <div
+                    key={card.id}
+                    draggable={!submitting}
+                    onDragStart={(e) => {
+                      handleDragStart(e, card.id, null);
+                      setSelectedCardId(null);
+                    }}
+                    onClick={() => handleTapPoolCard(card)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleTapPoolCard(card);
+                      }
+                    }}
+                    className={`min-h-[64px] rounded-[20px] px-4 py-3.5 border-2 flex items-center gap-3 cursor-grab active:cursor-grabbing select-none transition-all duration-150 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#6827C7] ${
+                      isSelected
+                        ? 'bg-[#FFF3CC] border-[#FFC928] -translate-y-0.5 shadow-md'
+                        : 'bg-white border-[#E6E1F2] hover:border-[#6827C7] hover:-translate-y-0.5 shadow-sm'
+                    }`}
+                  >
+                    <GripVertical className="w-5 h-5 text-[#666677] shrink-0" aria-hidden="true" />
+                    <span className="text-lg sm:text-[19px] font-medium text-[#333344] leading-snug">
+                      {card.text}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Gentle Incorrect Feedback Banner (design.md D.9) */}
+        {/* Gentle Incorrect Banner with Hint Button */}
         {feedback?.type === 'incorrect' && (
           <div
             role="status"
-            className="mb-6 p-4 sm:p-5 rounded-2xl bg-tint-coral border-2 border-brand-coral flex flex-col sm:flex-row items-center justify-between gap-4 animate-pop-in"
+            className="mt-6 p-4 sm:p-5 rounded-[22px] bg-[#FDE0E0] border-2 border-[#F45B5B] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-pop-in"
           >
             <div className="flex items-center gap-3.5">
-              <Sticker name="bunny" size={52} />
+              <div className="shrink-0 p-1 bg-white rounded-2xl shadow-sm border border-[#F45B5B]/30 flex items-center justify-center">
+                <Sticker name="bunny" size={48} />
+              </div>
               <div>
-                <p className="text-xl font-bold text-brand-coral-ink flex items-center gap-2">
-                  <RotateCcw className="w-5 h-5" />
-                  <span>Belum tepat. Coba lagi ya!</span>
-                </p>
-                <p className="text-base text-brand-text mt-0.5">
-                  Kartu tetap ada di kotaknya. Kamu bisa tukar atau ganti kartunya.
-                </p>
+                <div className="text-lg sm:text-xl font-bold text-[#C62F2F] flex items-center gap-2">
+                  <span>Belum tepat. Coba susun lagi, ya!</span>
+                </div>
+                <div className="text-sm sm:text-base text-[#333344] mt-0.5">
+                  Kartu tetap ada di kotaknya. Kamu bisa menukar atau mengganti kartu kapan saja.
+                </div>
               </div>
             </div>
 
-            {hintAvailable && (
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={handleOpenHint}
-                className="shrink-0 h-12 px-5 rounded-full bg-brand-blue text-white font-bold text-[19px] inline-flex items-center gap-2 shadow-btn-press student-btn"
+                className="h-11 px-5 rounded-full bg-[#438FE8] text-white font-semibold text-base inline-flex items-center gap-2 shadow-[0_3px_0_#2C6FC2] hover:brightness-[1.04] active:translate-y-[2px]"
               >
-                <Lightbulb className="w-5 h-5" />
+                <Lightbulb className="w-4 h-4" />
                 <span>Petunjuk</span>
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                className="h-11 px-5 rounded-full bg-[#FFC928] text-[#333344] font-semibold text-base inline-flex items-center gap-2 shadow-[0_3px_0_#D9A400] hover:brightness-[1.03] active:translate-y-[2px]"
+              >
+                <span>Coba Lagi</span>
+              </button>
+            </div>
           </div>
         )}
 
-        {/* Section 2: Sentence Card Pool (KARTU CERITA) */}
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={handleDropOnPool}
-          className="pt-5 border-t-2 border-brand-border"
-        >
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-brand-muted-strong">
-              Kartu Cerita — Seret atau Ketuk Kartu
-            </h2>
-          </div>
-
-          {poolCards.length === 0 ? (
-            <div className="p-5 rounded-2xl bg-brand-bg text-center text-base text-brand-muted-strong">
-              Semua kartu sudah dipilih. Tekan ✕ pada kotak jika ingin menukar kartu.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {poolCards.map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  draggable={!submitting}
-                  onDragStart={(e) => handleDragStart(e, card.id, null)}
-                  onClick={() => handleTapPoolCard(card)}
-                  disabled={submitting}
-                  className="text-left min-h-[76px] p-4 rounded-2xl bg-white border-2 border-brand-border hover:border-brand-primary hover:-translate-y-0.5 active:scale-[0.98] transition-all flex items-start gap-3 shadow-sm disabled:opacity-60 cursor-grab active:cursor-grabbing"
-                >
-                  <GripVertical className="w-5 h-5 text-brand-muted-strong shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-[18px] sm:text-[20px] font-medium text-brand-text leading-snug">
-                    {card.text}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* Action Row: Hint (when available) + Submit CTA */}
-        <div className="mt-7 pt-5 border-t-2 border-brand-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {(hintAvailable || (previewMode && question.hasHint)) && (
-              <button
-                type="button"
-                onClick={handleOpenHint}
-                className="h-14 px-6 rounded-full bg-brand-blue text-white font-bold text-[19px] inline-flex items-center justify-center gap-2 shadow-btn-press student-btn"
-              >
-                <Lightbulb className="w-5 h-5" />
-                <span>Petunjuk</span>
-              </button>
-            )}
-            {!allFilled && (
-              <p className="text-base text-brand-muted-strong">
-                Isi semua kotak dulu ({slots.filter(Boolean).length}/{slotCount})
-              </p>
-            )}
-          </div>
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+          {(hintAvailable || (previewMode && question.hasHint)) && (
+            <button
+              type="button"
+              onClick={handleOpenHint}
+              className="h-12 px-6 rounded-full bg-brand-blue text-white font-bold text-[18px] inline-flex items-center justify-center gap-2 shadow-btn-press student-btn"
+            >
+              <Lightbulb className="w-5 h-5" />
+              <span>Petunjuk</span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={handleSubmit}
             disabled={!allFilled || submitting}
             aria-busy={submitting}
-            className={`h-14 px-8 rounded-full font-bold text-xl inline-flex items-center justify-center gap-2.5 transition-all ${
+            className={`h-14 px-10 rounded-full font-fredoka font-semibold text-xl inline-flex items-center justify-center gap-2.5 transition-all duration-150 min-w-[220px] ${
               allFilled && !submitting
-                ? 'bg-brand-yellow text-brand-text shadow-btn-press student-btn'
-                : 'bg-brand-disabled text-brand-muted-strong cursor-not-allowed'
+                ? 'bg-[#FFC928] text-[#333344] shadow-[0_4px_0_#D9A400] hover:brightness-[1.03] active:translate-y-[3px] active:shadow-[0_1px_0_#D9A400] cursor-pointer'
+                : 'bg-[#F0EDF6] text-[#A09CAE] cursor-not-allowed shadow-none'
             }`}
           >
             {submitting ? (
@@ -433,8 +488,8 @@ export function PlayBoard({
               </>
             ) : (
               <>
-                <Check className="w-6 h-6" />
                 <span>Cek Jawaban</span>
+                <Check className="w-5 h-5 stroke-[2.8]" />
               </>
             )}
           </button>

@@ -35,6 +35,10 @@
   --color-overlay: rgba(51, 51, 68, 0.55);
 }
 
+.student-shell-bg {
+  background: linear-gradient(180deg, #A51BB4 0%, #6827C7 100%);
+}
+
 @layer base {
   body {
     color: var(--color-text);

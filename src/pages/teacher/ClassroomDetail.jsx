@@ -28,9 +28,9 @@ export function ClassroomDetail({
   levels,
   questions,
   onRemoveStudent,
-  onReorderLevel,
   onTogglePublishLevel,
-  onAddLevel,
+  onOpenEditorForLevel,
+  onDeleteQuestionFromLevel,
   onPreviewQuestion,
   onNavigate,
 }) {
@@ -38,8 +38,6 @@ export function ClassroomDetail({
   const [copied, setCopied] = useState(false);
   const [projectorOpen, setProjectorOpen] = useState(false);
   const [searchStudent, setSearchStudent] = useState('');
-  const [newLevelTitle, setNewLevelTitle] = useState('');
-  const [addingLevel, setAddingLevel] = useState(false);
 
   const clsStudents = students.filter((s) => s.classroomId === classroom.id);
   const clsLevels = levels
@@ -62,14 +60,6 @@ export function ClassroomDetail({
     navigator.clipboard?.writeText(classroom.code);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
-  };
-
-  const handleCreateLevel = (e) => {
-    e.preventDefault();
-    if (!newLevelTitle.trim()) return;
-    onAddLevel(classroom.id, newLevelTitle.trim());
-    setNewLevelTitle('');
-    setAddingLevel(false);
   };
 
   return (
@@ -251,163 +241,182 @@ export function ClassroomDetail({
         </div>
       )}
 
-      {/* TAB 3: Levels Management (design.md E.6) */}
+      {/* TAB 3: Levels Management (Level 1 - 5 Pasti) */}
       {activeTab === 'levels' && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-sm text-brand-muted-strong">
-              Siswa menyelesaikan level sesuai urutan ini. Gunakan tombol panah untuk mengatur urutan.
-            </p>
+          <div className="p-4 rounded-xl bg-tint-primary/40 border border-brand-primary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+            <div>
+              <p className="font-bold text-brand-primary-ink">
+                Struktur Level Pasti (Level 1 – Level 5)
+              </p>
+              <p className="text-xs text-brand-muted-strong mt-0.5">
+                Setiap level memiliki konsep matematika dan jumlah slot kartu tetap berstandar MONSAKUN. Tiap level maksimal menampung 10 soal.
+              </p>
+            </div>
             <button
               type="button"
-              onClick={() => setAddingLevel(true)}
-              className="h-9 px-4 rounded-[10px] bg-brand-primary text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-brand-primary-ink self-start"
+              onClick={() => onOpenEditorForLevel && onOpenEditorForLevel(classroom.id, 1)}
+              className="h-9 px-4 rounded-[10px] bg-brand-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-brand-primary-ink shrink-0"
             >
-              <Plus className="w-4 h-4" />
-              <span>Tambah Level</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Buka Editor Soal</span>
             </button>
           </div>
 
-          {addingLevel && (
-            <form
-              onSubmit={handleCreateLevel}
-              className="bg-white rounded-xl border border-brand-primary p-4 flex flex-col sm:flex-row gap-3"
-            >
-              <input
-                type="text"
-                required
-                value={newLevelTitle}
-                onChange={(e) => setNewLevelTitle(e.target.value)}
-                placeholder="Judul level baru (misal: Level 5: Soal Cerita Pecahan)"
-                className="flex-1 h-10 px-3 rounded-[10px] border border-brand-border text-sm"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  className="h-10 px-4 rounded-[10px] bg-brand-primary text-white text-sm font-semibold"
-                >
-                  Simpan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAddingLevel(false)}
-                  className="h-10 px-3 rounded-[10px] border border-brand-border text-sm"
-                >
-                  Batal
-                </button>
-              </div>
-            </form>
-          )}
-
           <div className="space-y-3">
-            {clsLevels.map((lvl, idx) => (
-              <div
-                key={lvl.id}
-                className="bg-white rounded-xl border border-brand-border p-4 shadow-teacher-card space-y-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex flex-col gap-1">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => onReorderLevel(classroom.id, lvl.id, 'up')}
-                        aria-label="Naikkan urutan level"
-                        className="w-7 h-7 rounded border border-brand-border flex items-center justify-center hover:bg-brand-bg disabled:opacity-30"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === clsLevels.length - 1}
-                        onClick={() => onReorderLevel(classroom.id, lvl.id, 'down')}
-                        aria-label="Turunkan urutan level"
-                        className="w-7 h-7 rounded border border-brand-border flex items-center justify-center hover:bg-brand-bg disabled:opacity-30"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+            {clsLevels.map((lvl) => {
+              const qCount = lvl.questionIds.length;
+              const isFull = qCount >= 10;
 
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold px-2 py-0.5 rounded bg-tint-violet text-brand-primary-ink tabular-nums">
-                          #{lvl.order}
-                        </span>
-                        <h3 className="font-semibold text-base text-brand-text">{lvl.name}</h3>
-                      </div>
-                      <p className="text-xs text-brand-muted-strong mt-0.5">
-                        {lvl.questionIds.length} soal • {lvl.description}
-                      </p>
-                    </div>
-                  </div>
+              return (
+                <div
+                  key={lvl.id}
+                  className="bg-white rounded-xl border border-brand-border p-4 shadow-teacher-card space-y-3"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="w-10 h-10 rounded-xl bg-tint-violet text-brand-primary-ink font-fredoka font-bold text-lg flex items-center justify-center shrink-0">
+                        {lvl.order}
+                      </span>
 
-                  <div className="flex items-center gap-2 self-end sm:self-center">
-                    <button
-                      type="button"
-                      disabled={lvl.questionIds.length === 0 && lvl.status === 'draft'}
-                      onClick={() => onTogglePublishLevel(lvl.id)}
-                      title={
-                        lvl.questionIds.length === 0
-                          ? 'Tambahkan minimal 1 soal untuk mempublikasikan level'
-                          : ''
-                      }
-                      className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                        lvl.status === 'published'
-                          ? 'bg-tint-green border-brand-green text-brand-green-ink'
-                          : 'bg-tint-yellow border-brand-yellow text-brand-yellow-ink'
-                      }`}
-                    >
-                      {lvl.status === 'published' ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Published</span>
-                        </>
-                      ) : (
-                        <>
-                          <FileEdit className="w-3.5 h-3.5" />
-                          <span>Draft (Publikasikan)</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Questions inside this level */}
-                {lvl.questionIds.length > 0 && (
-                  <div className="pl-10 pt-2 border-t border-brand-border space-y-1.5">
-                    {lvl.questionIds.map((qId, qIdx) => {
-                      const q = questions.find((item) => item.id === qId);
-                      if (!q) return null;
-                      return (
-                        <div
-                          key={qId}
-                          className="flex items-center justify-between gap-2 py-1.5 px-3 rounded-lg bg-brand-bg/70 text-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="font-bold text-brand-muted-strong">{qIdx + 1}.</span>
-                            <span className="font-mono font-bold text-brand-violet tabular-nums">
-                              {q.operation}
-                            </span>
-                            <span className="text-brand-text truncate">{q.instruction}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-white border border-brand-border text-[11px] font-semibold shrink-0">
-                              {q.source === 'predefined' ? 'Soal Bawaan' : 'Custom'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onPreviewQuestion(q)}
-                            className="inline-flex items-center gap-1 text-brand-primary-ink font-semibold hover:underline shrink-0"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Preview</span>
-                          </button>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-fredoka font-bold text-lg text-brand-text">
+                            {lvl.name}: {lvl.category}
+                          </h3>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-brand-bg text-brand-muted-strong border border-brand-border">
+                            {lvl.requiredSlots || (lvl.order === 5 ? 4 : 3)} Slot Kartu Cerita
+                          </span>
                         </div>
-                      );
-                    })}
+                        <p className="text-xs text-brand-muted-strong mt-0.5">
+                          {lvl.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 flex-wrap self-end sm:self-center">
+                      {/* Quota Indicator */}
+                      <div className="text-right">
+                        <div className="flex items-center gap-1.5 justify-end">
+                          <span className="text-xs text-brand-muted-strong">Kapasitas:</span>
+                          <span className={`text-xs font-mono font-bold ${isFull ? 'text-brand-coral-ink' : 'text-brand-text'}`}>
+                            {qCount}/10 Soal
+                          </span>
+                        </div>
+                        <div className="w-24 h-1.5 rounded-full bg-brand-border overflow-hidden mt-1">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              isFull
+                                ? 'bg-brand-coral-ink'
+                                : qCount >= 7
+                                ? 'bg-brand-yellow-ink'
+                                : 'bg-brand-primary'
+                            }`}
+                            style={{ width: `${Math.min(100, (qCount / 10) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Add Question Button */}
+                      <button
+                        type="button"
+                        disabled={isFull}
+                        onClick={() => onOpenEditorForLevel && onOpenEditorForLevel(classroom.id, lvl.order)}
+                        title={isFull ? 'Kapasitas maksimal 10 soal tercapai' : 'Tambah soal ke level ini'}
+                        className="h-9 px-3 rounded-lg bg-tint-primary text-brand-primary-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-brand-primary hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed border border-brand-primary/30"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>+ Tambah Soal</span>
+                      </button>
+
+                      {/* Publish / Draft Status Toggle */}
+                      <button
+                        type="button"
+                        disabled={lvl.questionIds.length === 0 && lvl.status === 'draft'}
+                        onClick={() => onTogglePublishLevel(lvl.id)}
+                        title={
+                          lvl.questionIds.length === 0
+                            ? 'Tambahkan minimal 1 soal untuk mempublikasikan level'
+                            : ''
+                        }
+                        className={`h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                          lvl.status === 'published'
+                            ? 'bg-tint-green border-brand-green text-brand-green-ink'
+                            : 'bg-tint-yellow border-brand-yellow text-brand-yellow-ink'
+                        }`}
+                      >
+                        {lvl.status === 'published' ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Published</span>
+                          </>
+                        ) : (
+                          <>
+                            <FileEdit className="w-3.5 h-3.5" />
+                            <span>Draft</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {/* Questions inside this level */}
+                  {lvl.questionIds.length > 0 ? (
+                    <div className="pl-0 sm:pl-12 pt-2 border-t border-brand-border space-y-1.5">
+                      {lvl.questionIds.map((qId, qIdx) => {
+                        const q = questions.find((item) => item.id === qId);
+                        if (!q) return null;
+                        return (
+                          <div
+                            key={qId}
+                            className="flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-brand-bg/70 text-xs"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="font-bold text-brand-muted-strong">{qIdx + 1}.</span>
+                              <span className="font-mono font-bold text-brand-violet tabular-nums text-sm">
+                                {q.operation}
+                              </span>
+                              <span className="text-brand-text truncate hidden md:inline">{q.instruction}</span>
+                              <span className="px-2 py-0.5 rounded-full bg-white border border-brand-border text-[11px] font-semibold shrink-0">
+                                {q.source === 'predefined' ? 'Soal Bawaan' : 'Soal Mandiri'}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => onPreviewQuestion(q)}
+                                className="inline-flex items-center gap-1 text-brand-primary-ink font-semibold hover:underline"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Preview</span>
+                              </button>
+                              {onDeleteQuestionFromLevel && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (window.confirm(`Hapus soal "${q.operation}" dari ${lvl.name}?`)) {
+                                      onDeleteQuestionFromLevel(lvl.id, q.id);
+                                    }
+                                  }}
+                                  className="text-brand-coral-ink hover:underline p-1"
+                                  title="Hapus soal dari level ini"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-brand-muted-strong italic pl-0 sm:pl-12 pt-1">
+                      Belum ada soal di level ini. Klik "+ Tambah Soal" untuk membuat soal baru.
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
