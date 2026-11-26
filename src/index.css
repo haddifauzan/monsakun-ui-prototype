@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Brand palette (fixed by design.md §C.1) */
+  --color-primary: #A51BB4;
+  --color-violet: #6827C7;
+  --color-yellow: #FFC928;
+  --color-coral: #F45B5B;
+  --color-blue: #438FE8;
+  --color-green: #19B98C;
+  --color-white: #FFFFFF;
+  --color-bg: #F7F5FC;
+  --color-text: #333344;
+  --color-text-muted: #777788;
+
+  /* Derived AA-safe tokens (design.md §C.3) */
+  --color-primary-ink: #8A1597;
+  --color-coral-ink: #C93636;
+  --color-blue-ink: #2468BD;
+  --color-green-ink: #0B7D5D;
+  --color-yellow-ink: #8A6100;
+  --color-text-muted-strong: #6B6B7D;
+
+  --tint-primary: #F6E6F8;
+  --tint-violet: #EDE5FA;
+  --tint-yellow: #FFF4CC;
+  --tint-coral: #FDE8E8;
+  --tint-blue: #E6F0FD;
+  --tint-green: #DDF5EE;
+
+  --color-border: #E4DFF0;
+  --color-disabled: #EDEBF2;
+  --color-overlay: rgba(51, 51, 68, 0.55);
+}
+
+@layer base {
+  body {
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    font-family: 'Fredoka', ui-rounded, 'Nunito', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Focus ring rule (design.md §C.4 / §I): 3px Deep Violet + 2px white offset */
+  :focus-visible {
+    outline: 3px solid var(--color-violet);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Student interactive button press feedback */
+.student-btn {
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+.student-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.student-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(51, 51, 68, 0.20) !important;
+}
+
+/* Respect reduced motion (design.md §G / §I) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
