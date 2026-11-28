@@ -26,7 +26,7 @@ export function ProjectorModal({ classroom, onClose }) {
       </button>
 
       <p className="text-white/90 text-xl sm:text-2xl font-medium mb-2">
-        Bergabung ke {classroom.name} (Kelas {classroom.grade} SD)
+        Bergabung ke {classroom.name}
       </p>
       <h2 className="text-white text-3xl sm:text-4xl font-bold mb-8">
         Buka halaman Gabung Kelas & masukkan kode:

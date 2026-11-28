@@ -46,7 +46,7 @@ export function TeacherDashboard({
             className="h-10 px-4 rounded-[10px] bg-white border border-brand-primary text-brand-primary-ink font-medium text-sm inline-flex items-center gap-2 hover:bg-tint-primary/40"
           >
             <BookOpen className="w-4 h-4" />
-            <span>Lihat Soal Bawaan</span>
+            <span>Lihat Bank Soal</span>
           </button>
           <button
             type="button"
@@ -115,9 +115,6 @@ export function TeacherDashboard({
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="font-fredoka text-lg font-semibold text-brand-text">{cls.name}</h3>
-                        <span className="px-2.5 py-0.5 rounded-full bg-tint-violet text-brand-primary-ink text-xs font-semibold">
-                          Kelas {cls.grade}
-                        </span>
                       </div>
                       <p className="text-sm text-brand-muted-strong mt-1 line-clamp-2">
                         {cls.description}

@@ -5,35 +5,83 @@
  */
 
 const SERVER_ANSWER_KEYS = {
-  'q-1': {
-    // Both [A, B, C] and [B, A, C] are mathematically & contextually valid
+  // Level 1
+  'q-1a': {
     acceptedSequences: [
-      ['q1-c1', 'q1-c2', 'q1-c3'],
-      ['q1-c2', 'q1-c1', 'q1-c3'],
+      ['q1a-c1', 'q1a-c2', 'q1a-c3'],
+      ['q1a-c2', 'q1a-c1', 'q1a-c3'],
     ],
-    hint: "Perhatikan tanda tambah (+). Cari kalimat yang menunjukkan jumlah buku bertambah ('membawa lagi'), lalu akhiri dengan kalimat tanya jumlah seluruhnya.",
+    hint: "Perhatikan tanda tambah (+). Cari kalimat yang menunjukkan buku tulis bertambah ('membelikan lagi'), lalu akhiri dengan pertanyaan jumlah buku sekarang.",
   },
-  'q-2': {
-    acceptedSequences: [['q2-c1', 'q2-c2', 'q2-c3']],
+  'q-1b': {
+    acceptedSequences: [
+      ['q1b-c1', 'q1b-c2', 'q1b-c3'],
+      ['q1b-c2', 'q1b-c1', 'q1b-c3'],
+    ],
+    hint: 'Untuk perbandingan (24 − 16 = ?), sebutkan jumlah stiker milik masing-masing anak lalu akhiri dengan pertanyaan selisihnya.',
+  },
+  'q-1c': {
+    acceptedSequences: [
+      ['q1c-c1', 'q1c-c2', 'q1c-c3'],
+      ['q1c-c2', 'q1c-c1', 'q1c-c3'],
+    ],
+    hint: 'Cerita penggabungan menggabungkan dua kelompok benda (apel merah dan apel hijau), lalu menanyakan jumlah seluruhnya.',
+  },
+
+  // Level 2
+  'q-2a': {
+    acceptedSequences: [['q2a-c1', 'q2a-c2', 'q2a-c3']],
+    hint: 'Perhatikan tanda ? berada di tengah penjumlahan (15 + ? = 27). Mulai dari jumlah awal (15), lalu penambahan hingga total 27, dan tanyakan jumlah yang ditambahkan.',
+  },
+  'q-2b': {
+    acceptedSequences: [['q2b-c1', 'q2b-c2', 'q2b-c3']],
     hint: null,
   },
-  'q-3': {
-    acceptedSequences: [
-      ['q3-c1', 'q3-c2', 'q3-c3'],
-      ['q3-c2', 'q3-c1', 'q3-c3'],
-    ],
-    hint: "Perkalian (×) digunakan untuk kelompok yang sama banyak. Mulai dari jumlah baris meja dan isi setiap baris, lalu akhiri dengan pertanyaan jumlah seluruh kursi.",
+  'q-2c': {
+    acceptedSequences: [['q2c-c1', 'q2c-c2', 'q2c-c3']],
+    hint: 'Cari kalimat yang menyebutkan 19 halaman awal, total 34 halaman setelah ditambah, lalu pertanyaan berapa halaman yang ditambahkan.',
   },
-  'q-4': {
-    acceptedSequences: [['q4-c1', 'q4-c2', 'q4-c3']],
-    hint: "Pembagian (÷) berarti membagi benda sama banyak ke beberapa wadah. Mulai dari jumlah jeruk seluruhnya, lalu pembagiannya ke 4 keranjang.",
+
+  // Level 3
+  'q-3a': {
+    acceptedSequences: [['q3a-c1', 'q3a-c2', 'q3a-c3']],
+    hint: 'Pada 25 − ? = 16, jumlah awal adalah 25 dan sisanya 16. Yang ditanyakan adalah banyak permen yang dibagikan.',
   },
-  'q-5': {
-    acceptedSequences: [
-      ['q5-c1', 'q5-c2', 'q5-c3', 'q5-c4'],
-      ['q5-c2', 'q5-c1', 'q5-c3', 'q5-c4'],
-    ],
-    hint: "Langkah pertama adalah perkalian (5 kotak × 4 kue), lalu langkah kedua bertambah 3 kue dari bonus penjual. Akhiri dengan pertanyaan jumlah seluruh kue.",
+  'q-3b': {
+    acceptedSequences: [['q3b-c1', 'q3b-c2', 'q3b-c3']],
+    hint: 'Pada perbandingan 32 − ? = 18, diketahui milik Dimas (32) dan selisihnya (18). Yang dicari adalah banyak kartu milik Bagas.',
+  },
+  'q-3c': {
+    acceptedSequences: [['q3c-c1', 'q3c-c2', 'q3c-c3']],
+    hint: 'Mulai dari 40 lembar awal, lalu beberapa lembar dipakai hingga tersisa 22 lembar, dan tanyakan berapa lembar yang dipakai.',
+  },
+
+  // Level 4
+  'q-4a': {
+    acceptedSequences: [['q4a-c1', 'q4a-c2', 'q4a-c3']],
+    hint: 'Meskipun rumusnya 27 − 15 = ?, tipe cerita yang diminta adalah PENAMBAHAN (15 + ? = 27). Hindari kartu cerita pengurangan/dipinjam!',
+  },
+  'q-4b': {
+    acceptedSequences: [['q4b-c1', 'q4b-c2', 'q4b-c3']],
+    hint: 'Pilih kartu yang bercerita tentang menambahkan kue hingga totalnya 35 (19 + ? = 35), bukan cerita kue yang dimakan.',
+  },
+  'q-4c': {
+    acceptedSequences: [['q4c-c1', 'q4c-c2', 'q4c-c3']],
+    hint: 'Susun cerita penggabungan bunga mawar (24) dan melati yang jumlah totalnya 42, lalu tanyakan banyak bunga melati.',
+  },
+
+  // Level 5
+  'q-5a': {
+    acceptedSequences: [['q5a-c1', 'q5a-c2', 'q5a-c3']],
+    hint: 'Meskipun rumusnya 16 + 9 = ?, tipe cerita yang diminta adalah PENGURANGAN (? − 9 = 16). Cari cerita yang menanyakan jumlah kue mula-mula sebelum dimakan!',
+  },
+  'q-5b': {
+    acceptedSequences: [['q5b-c1', 'q5b-c2', 'q5b-c3']],
+    hint: 'Susun cerita perbandingan yang menyatakan pensil Alya (21) lebih sedikit 14 buah dari Nadia, sehingga untuk mencari milik Nadia digunakan 21 + 14.',
+  },
+  'q-5c': {
+    acceptedSequences: [['q5c-c1', 'q5c-c2', 'q5c-c3']],
+    hint: 'Cari cerita tentang mangga mula-mula yang dibagikan 11 buah hingga tersisa 18 buah (? − 11 = 18).',
   },
 };
 

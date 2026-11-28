@@ -17,8 +17,7 @@ import { BrandLogo } from './BrandLogo';
 const NAV_ITEMS = [
   { id: 'teacher-dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'teacher-classrooms', label: 'Kelas', icon: School },
-  { id: 'teacher-predefined', label: 'Soal Bawaan (Referensi)', icon: BookOpen },
-  { id: 'teacher-editor', label: 'Buat Soal', icon: FilePlus2 },
+  { id: 'teacher-predefined', label: 'Bank Soal (Referensi)', icon: BookOpen },
 ];
 
 export function TeacherShell({

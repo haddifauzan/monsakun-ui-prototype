@@ -89,8 +89,6 @@ export function StudentDashboard({
         <div>
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-violet text-white text-sm font-semibold mb-2">
             <span>{classroom.name}</span>
-            <span>•</span>
-            <span>Kelas {classroom.grade} SD</span>
           </div>
           <h1 className="text-3xl sm:text-[42px] font-bold text-white leading-tight">
             Halo, {student.name}!

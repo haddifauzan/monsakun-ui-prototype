@@ -5,7 +5,10 @@ import {
   INITIAL_LEVELS,
   INITIAL_QUESTIONS,
   INITIAL_STUDENTS,
+  FIXED_LEVEL_CONFIGS,
+  MIN_QUESTIONS_PER_LEVEL,
   MAX_QUESTIONS_PER_LEVEL,
+  REQUIRED_SLOTS,
 } from './data/mockData';
 import { registerCustomAnswerKey, getTeacherAnswerKey } from './api/mockApi';
 
@@ -37,9 +40,10 @@ export default function App() {
 
   // Active session states
   const [activeStudentId, setActiveStudentId] = useState('stu-1'); // Default Salsa for quick prototype exploration
-  const [activeQuestionId, setActiveQuestionId] = useState('q-3');
-  const [selectedClassroomId, setSelectedClassroomId] = useState('cls-4a');
-  const [editorClassroomId, setEditorClassroomId] = useState('cls-4a');
+  const [activeQuestionId, setActiveQuestionId] = useState('q-1c');
+  const [selectedClassroomId, setSelectedClassroomId] = useState('cls-a');
+  const [classroomDetailTab, setClassroomDetailTab] = useState('overview');
+  const [editorClassroomId, setEditorClassroomId] = useState('cls-a');
   const [editorLevelOrder, setEditorLevelOrder] = useState(1);
   const [editorTemplateQuestion, setEditorTemplateQuestion] = useState(null);
 
@@ -164,22 +168,20 @@ export default function App() {
   };
 
   // --- Teacher Actions ---
-  const handleCreateClassroom = ({ name, grade, description }) => {
+  const handleCreateClassroom = ({ name, description }) => {
     const randCode =
-      'KLS' +
-      grade +
-      Math.random().toString(36).substring(2, 4).toUpperCase();
+      'MTK' + Math.random().toString(36).substring(2, 5).toUpperCase();
     const newCls = {
       id: `cls-${Date.now()}`,
       name,
-      grade,
       code: randCode,
-      description: description || `Kelas ${grade} SD MONSAKUN`,
+      description: description || 'Kelas Penalaran Matematika MONSAKUN',
       teacherName: 'Bu Ratna',
       status: 'Aktif',
     };
     setClassrooms((prev) => [...prev, newCls]);
     setSelectedClassroomId(newCls.id);
+    setClassroomDetailTab('levels');
     setRoute('teacher-classroom-detail');
   };
 
@@ -188,54 +190,48 @@ export default function App() {
     if (activeStudentId === studentId) setActiveStudentId(null);
   };
 
-  const handleReorderLevel = (classroomId, levelId, direction) => {
-    setLevels((prev) => {
-      const clsLvls = prev
-        .filter((l) => l.classroomId === classroomId)
-        .sort((a, b) => a.order - b.order);
-      const idx = clsLvls.findIndex((l) => l.id === levelId);
-      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (idx < 0 || targetIdx < 0 || targetIdx >= clsLvls.length) return prev;
-
-      const swapped = [...clsLvls];
-      [swapped[idx], swapped[targetIdx]] = [swapped[targetIdx], swapped[idx]];
-      const orderMap = {};
-      swapped.forEach((l, i) => {
-        orderMap[l.id] = i + 1;
-      });
-
-      return prev.map((l) => (orderMap[l.id] ? { ...l, order: orderMap[l.id] } : l));
-    });
-  };
-
-  const handleTogglePublishLevel = (levelId) => {
-    setLevels((prev) =>
-      prev.map((l) =>
-        l.id === levelId
-          ? { ...l, status: l.status === 'published' ? 'draft' : 'published' }
-          : l
-      )
-    );
-  };
-
-  const handleAddLevel = (classroomId, title) => {
+  const handleAddLevelToClassroom = (classroomId, levelOrder) => {
     const clsLvls = levels.filter((l) => l.classroomId === classroomId);
+    const expectedNextOrder =
+      clsLvls.length === 0 ? 1 : Math.max(...clsLvls.map((l) => l.order)) + 1;
+    if (levelOrder !== expectedNextOrder || levelOrder > 5) return;
+
+    const cfg = FIXED_LEVEL_CONFIGS.find((c) => c.order === levelOrder);
+    if (!cfg) return;
     const newLvl = {
-      id: `lvl-${Date.now()}`,
+      id: `lvl-${classroomId}-${levelOrder}-${Date.now()}`,
       classroomId,
-      order: clsLvls.length + 1,
-      name: title,
-      description: 'Level baru buatan guru.',
+      order: cfg.order,
+      name: cfg.name,
+      category: cfg.category,
+      difficulty: cfg.difficulty,
+      requiredSlots: REQUIRED_SLOTS,
+      description: cfg.description,
       status: 'draft',
       questionIds: [],
     };
     setLevels((prev) => [...prev, newLvl]);
   };
 
+  const handleTogglePublishLevel = (levelId) => {
+    setLevels((prev) =>
+      prev.map((l) => {
+        if (l.id !== levelId) return l;
+        if (l.status === 'draft' && l.questionIds.length < MIN_QUESTIONS_PER_LEVEL) {
+          alert(`Tambahkan minimal ${MIN_QUESTIONS_PER_LEVEL} soal sebelum mempublikasikan ${l.name}.`);
+          return l;
+        }
+        return { ...l, status: l.status === 'published' ? 'draft' : 'published' };
+      })
+    );
+  };
+
   const handleAddQuestionToLevel = (levelId, questionId) => {
     setLevels((prev) =>
       prev.map((l) =>
-        l.id === levelId && !l.questionIds.includes(questionId)
+        l.id === levelId &&
+        !l.questionIds.includes(questionId) &&
+        l.questionIds.length < MAX_QUESTIONS_PER_LEVEL
           ? { ...l, questionIds: [...l.questionIds, questionId] }
           : l
       )
@@ -244,18 +240,31 @@ export default function App() {
 
   const handleDeleteQuestionFromLevel = (levelId, questionId) => {
     setLevels((prev) =>
-      prev.map((l) =>
-        l.id === levelId
-          ? { ...l, questionIds: l.questionIds.filter((id) => id !== questionId) }
-          : l
-      )
+      prev.map((l) => {
+        if (l.id !== levelId) return l;
+        const nextIds = l.questionIds.filter((id) => id !== questionId);
+        return {
+          ...l,
+          questionIds: nextIds,
+          // Revert to draft if below minimum published threshold
+          status: nextIds.length < MIN_QUESTIONS_PER_LEVEL ? 'draft' : l.status,
+        };
+      })
     );
   };
 
   const handleOpenEditorForLevel = (classroomId, levelOrder = 1, templateQuestion = null) => {
-    if (classroomId) {
-      setSelectedClassroomId(classroomId);
-      setEditorClassroomId(classroomId);
+    const targetClsId = classroomId || selectedClassroomId || classrooms[0]?.id;
+    if (targetClsId) {
+      setSelectedClassroomId(targetClsId);
+      setEditorClassroomId(targetClsId);
+      // Ensure the level exists in this classroom if opened from PredefinedQuestions
+      const exists = levels.some(
+        (l) => l.classroomId === targetClsId && l.order === levelOrder
+      );
+      if (!exists) {
+        handleAddLevelToClassroom(targetClsId, levelOrder);
+      }
     }
     setEditorLevelOrder(levelOrder || 1);
     setEditorTemplateQuestion(templateQuestion || null);
@@ -266,29 +275,28 @@ export default function App() {
     operation,
     instruction,
     category,
-    grade,
-    requiredSlots,
     cards,
     acceptedSequences,
     hint,
     targetLevelId,
+    levelOrder,
   }) => {
     const targetLvl = levels.find((l) => l.id === targetLevelId);
-    if (targetLvl && targetLvl.questionIds.length >= 10) {
-      alert('Level ini sudah mencapai batas maksimal 10 soal.');
+    if (targetLvl && targetLvl.questionIds.length >= MAX_QUESTIONS_PER_LEVEL) {
+      alert(`Level ini sudah mencapai batas maksimal ${MAX_QUESTIONS_PER_LEVEL} soal.`);
       return;
     }
 
     const newId = `q-custom-${Date.now()}`;
     const newQ = {
       id: newId,
+      levelOrder: levelOrder || targetLvl?.order || 1,
       source: 'custom',
-      grade,
       category,
       difficulty: 'Custom',
       operation,
       instruction,
-      requiredSlots,
+      requiredSlots: REQUIRED_SLOTS,
       hasHint: Boolean(hint),
       cards,
     };
@@ -434,13 +442,30 @@ export default function App() {
         { label: selectedClassroom?.name || 'Detail Kelas' },
       ];
     }
-    if (route === 'teacher-predefined') return [{ label: 'Soal Bawaan (Referensi)' }];
-    if (route === 'teacher-editor') return [{ label: 'Buat Soal' }, { label: 'Editor Soal Mandiri' }];
+    if (route === 'teacher-predefined') return [{ label: 'Bank Soal (Referensi)' }];
+    if (route === 'teacher-editor') {
+      const edCls = classrooms.find((c) => c.id === editorClassroomId) || selectedClassroom;
+      return [
+        { label: 'Kelas', onClick: () => setRoute('teacher-classrooms') },
+        {
+          label: edCls?.name || 'Detail Kelas',
+          onClick: () => {
+            if (edCls) setSelectedClassroomId(edCls.id);
+            setClassroomDetailTab('levels');
+            setRoute('teacher-classroom-detail');
+          },
+        },
+        { label: `Level ${editorLevelOrder}` },
+        { label: 'Buat Soal' },
+      ];
+    }
     return [{ label: 'Dashboard' }];
   };
 
   const activeTeacherNav =
-    route === 'teacher-classroom-detail' ? 'teacher-classrooms' : route;
+    route === 'teacher-classroom-detail' || route === 'teacher-editor'
+      ? 'teacher-classrooms'
+      : route;
 
   const previewKey = previewQuestion ? getTeacherAnswerKey(previewQuestion.id) : null;
 
@@ -461,6 +486,7 @@ export default function App() {
             questions={questions}
             onOpenClassroom={(id) => {
               setSelectedClassroomId(id);
+              setClassroomDetailTab('overview');
               setRoute('teacher-classroom-detail');
             }}
             onNavigate={(target) => setRoute(target)}
@@ -475,6 +501,7 @@ export default function App() {
             onCreateClassroom={handleCreateClassroom}
             onOpenClassroom={(id) => {
               setSelectedClassroomId(id);
+              setClassroomDetailTab('levels');
               setRoute('teacher-classroom-detail');
             }}
           />
@@ -482,11 +509,14 @@ export default function App() {
 
         {route === 'teacher-classroom-detail' && selectedClassroom && (
           <ClassroomDetail
+            key={`${selectedClassroom.id}-${classroomDetailTab}`}
             classroom={selectedClassroom}
             students={students}
             levels={levels}
             questions={questions}
+            initialTab={classroomDetailTab}
             onRemoveStudent={handleRemoveStudent}
+            onAddLevelToClassroom={handleAddLevelToClassroom}
             onTogglePublishLevel={handleTogglePublishLevel}
             onOpenEditorForLevel={handleOpenEditorForLevel}
             onDeleteQuestionFromLevel={handleDeleteQuestionFromLevel}
@@ -494,23 +524,16 @@ export default function App() {
               setPreviewQuestion(q);
               setShowAnswerKey(false);
             }}
-            onNavigate={(target) => setRoute(target)}
           />
         )}
 
         {route === 'teacher-predefined' && (
           <PredefinedQuestions
             questions={questions}
-            levels={levels}
-            classrooms={classrooms}
             onPreviewQuestion={(q) => {
               setPreviewQuestion(q);
               setShowAnswerKey(false);
             }}
-            onAddToLevel={handleAddQuestionToLevel}
-            onOpenEditorWithTemplate={(q) =>
-              handleOpenEditorForLevel(selectedClassroomId, q.levelOrder, q)
-            }
           />
         )}
 
@@ -522,6 +545,11 @@ export default function App() {
             initialClassroomId={editorClassroomId}
             initialLevelOrder={editorLevelOrder}
             initialTemplateQuestion={editorTemplateQuestion}
+            onBackToClassroom={() => {
+              setSelectedClassroomId(editorClassroomId);
+              setClassroomDetailTab('levels');
+              setRoute('teacher-classroom-detail');
+            }}
             onSaveCustomQuestion={handleSaveCustomQuestion}
             onDeleteQuestionFromLevel={handleDeleteQuestionFromLevel}
             onPreviewQuestion={(q) => {
@@ -550,7 +578,7 @@ export default function App() {
                   Preview Soal (Mode Guru — Tidak Menyimpan Attempt)
                 </span>
                 <h2 className="font-fredoka text-lg font-bold text-brand-text">
-                  {previewQuestion.operation} — {previewQuestion.category}
+                  {previewQuestion.operation}
                 </h2>
               </div>
               <button

@@ -5,19 +5,26 @@ import {
   Monitor,
   Search,
   Trash2,
-  ArrowUp,
-  ArrowDown,
   Plus,
   CheckCircle2,
   FileEdit,
   Eye,
+  X,
+  AlertCircle,
+  Layers,
 } from 'lucide-react';
 import { ProjectorModal } from '../../components/ProjectorModal';
+import {
+  FIXED_LEVEL_CONFIGS,
+  MIN_QUESTIONS_PER_LEVEL,
+  MAX_QUESTIONS_PER_LEVEL,
+  REQUIRED_SLOTS,
+} from '../../data/mockData';
 
 const TABS = [
   { id: 'overview', label: 'Ringkasan' },
   { id: 'students', label: 'Siswa' },
-  { id: 'levels', label: 'Level' },
+  { id: 'levels', label: 'Level & Soal' },
   { id: 'progress', label: 'Progres' },
   { id: 'leaderboard', label: 'Papan Skor' },
 ];
@@ -27,22 +34,31 @@ export function ClassroomDetail({
   students,
   levels,
   questions,
+  initialTab = 'overview',
   onRemoveStudent,
+  onAddLevelToClassroom,
   onTogglePublishLevel,
   onOpenEditorForLevel,
   onDeleteQuestionFromLevel,
   onPreviewQuestion,
-  onNavigate,
 }) {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [copied, setCopied] = useState(false);
   const [projectorOpen, setProjectorOpen] = useState(false);
+  const [addLevelModalOpen, setAddLevelModalOpen] = useState(false);
   const [searchStudent, setSearchStudent] = useState('');
 
   const clsStudents = students.filter((s) => s.classroomId === classroom.id);
   const clsLevels = levels
     .filter((l) => l.classroomId === classroom.id)
     .sort((a, b) => a.order - b.order);
+
+  const existingLevelOrders = clsLevels.map((l) => l.order);
+  const nextAllowedLevelOrder =
+    existingLevelOrders.length === 0 ? 1 : Math.max(...existingLevelOrders) + 1;
+  const availableLevelsToAdd = FIXED_LEVEL_CONFIGS.filter(
+    (cfg) => !existingLevelOrders.includes(cfg.order)
+  );
 
   const filteredStudents = clsStudents.filter((s) =>
     s.name.toLowerCase().includes(searchStudent.toLowerCase())
@@ -64,16 +80,13 @@ export function ClassroomDetail({
 
   return (
     <div className="space-y-6">
-      {/* Classroom Header Card (design.md E.4) */}
+      {/* Classroom Header Card */}
       <div className="bg-white rounded-2xl border border-brand-border shadow-teacher-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5 mb-1">
             <h1 className="font-fredoka text-2xl sm:text-3xl font-bold text-brand-text">
               {classroom.name}
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-tint-violet text-brand-primary-ink text-xs font-semibold">
-              Kelas {classroom.grade} SD
-            </span>
             <span className="px-2.5 py-0.5 rounded-full bg-tint-green text-brand-green-ink text-xs font-semibold">
               ● {classroom.status}
             </span>
@@ -109,7 +122,7 @@ export function ClassroomDetail({
         </div>
       </div>
 
-      {/* Sub-navigation Tabs inside Classroom Detail (design.md E.1 & E.4) */}
+      {/* Sub-navigation Tabs inside Classroom Detail */}
       <div className="border-b border-brand-border flex items-center gap-1 overflow-x-auto">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -155,32 +168,47 @@ export function ClassroomDetail({
           </div>
 
           <div className="bg-white rounded-xl border border-brand-border p-5">
-            <h2 className="font-fredoka text-lg font-semibold text-brand-text mb-3">
-              Daftar Level di Kelas Ini
-            </h2>
-            <div className="divide-y divide-brand-border">
-              {clsLevels.map((lvl) => (
-                <div key={lvl.id} className="py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-brand-text">
-                      #{lvl.order} {lvl.name}
-                    </p>
-                    <p className="text-xs text-brand-muted-strong">
-                      {lvl.questionIds.length} soal terpasang
-                    </p>
-                  </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                      lvl.status === 'published'
-                        ? 'bg-tint-green text-brand-green-ink'
-                        : 'bg-tint-yellow text-brand-yellow-ink'
-                    }`}
-                  >
-                    {lvl.status === 'published' ? '✓ Published' : 'Draft'}
-                  </span>
-                </div>
-              ))}
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-fredoka text-lg font-semibold text-brand-text">
+                Daftar Level di Kelas Ini
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveTab('levels')}
+                className="text-xs font-semibold text-brand-primary-ink hover:underline"
+              >
+                Kelola Level & Soal →
+              </button>
             </div>
+            {clsLevels.length === 0 ? (
+              <p className="text-sm text-brand-muted-strong italic py-4">
+                Belum ada level di kelas ini. Buka tab <strong>Level & Soal</strong> untuk menambahkan level (Level 1–5).
+              </p>
+            ) : (
+              <div className="divide-y divide-brand-border">
+                {clsLevels.map((lvl) => (
+                  <div key={lvl.id} className="py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-brand-text">
+                        {lvl.name}
+                      </p>
+                      <p className="text-xs text-brand-muted-strong">
+                        {lvl.questionIds.length} soal terpasang (min. {MIN_QUESTIONS_PER_LEVEL}, maks. {MAX_QUESTIONS_PER_LEVEL})
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
+                        lvl.status === 'published'
+                          ? 'bg-tint-green text-brand-green-ink'
+                          : 'bg-tint-yellow text-brand-yellow-ink'
+                      }`}
+                    >
+                      {lvl.status === 'published' ? '✓ Published' : 'Draft'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -241,187 +269,225 @@ export function ClassroomDetail({
         </div>
       )}
 
-      {/* TAB 3: Levels Management (Level 1 - 5 Pasti) */}
+      {/* TAB 3: Levels & Questions Management */}
       {activeTab === 'levels' && (
         <div className="space-y-4">
           <div className="p-4 rounded-xl bg-tint-primary/40 border border-brand-primary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
             <div>
               <p className="font-bold text-brand-primary-ink">
-                Struktur Level Pasti (Level 1 – Level 5)
+                Kelola Level Penalaran Matematika (Level 1 – Level 5)
               </p>
               <p className="text-xs text-brand-muted-strong mt-0.5">
-                Setiap level memiliki konsep matematika dan jumlah slot kartu tetap berstandar MONSAKUN. Tiap level maksimal menampung 10 soal.
+                Pilih level yang ingin ditambahkan ke kelas ini. Setiap soal wajib <strong>{REQUIRED_SLOTS} slot kartu</strong> (5–7 opsi kartu) dengan kapasitas <strong>minimal {MIN_QUESTIONS_PER_LEVEL} dan maksimal {MAX_QUESTIONS_PER_LEVEL} soal</strong> per level.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => onOpenEditorForLevel && onOpenEditorForLevel(classroom.id, 1)}
-              className="h-9 px-4 rounded-[10px] bg-brand-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-brand-primary-ink shrink-0"
+              disabled={availableLevelsToAdd.length === 0}
+              onClick={() => setAddLevelModalOpen(true)}
+              className="h-9 px-4 rounded-[10px] bg-brand-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-brand-primary-ink shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Buka Editor Soal</span>
+              <span>
+                {availableLevelsToAdd.length === 0 ? 'Semua Level (1–5) Aktif' : 'Tambah Level Baru'}
+              </span>
             </button>
           </div>
 
-          <div className="space-y-3">
-            {clsLevels.map((lvl) => {
-              const qCount = lvl.questionIds.length;
-              const isFull = qCount >= 10;
+          {clsLevels.length === 0 ? (
+            <div className="bg-white rounded-2xl border-2 border-dashed border-brand-border p-10 text-center space-y-3">
+              <Layers className="w-10 h-10 text-brand-muted-strong mx-auto opacity-60" />
+              <h3 className="font-fredoka text-lg font-bold text-brand-text">
+                Belum ada level di {classroom.name}
+              </h3>
+              <p className="text-xs text-brand-muted-strong max-w-md mx-auto">
+                Tambahkan level terlebih dahulu (pilih dari Level 1 sampai Level 5 sesuai tipe penalaran matematika), lalu buat soal di dalam level tersebut.
+              </p>
+              <button
+                type="button"
+                onClick={() => setAddLevelModalOpen(true)}
+                className="h-10 px-5 rounded-[10px] bg-brand-primary text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-brand-primary-ink"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Tambah Level Pertama</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {clsLevels.map((lvl) => {
+                const qCount = lvl.questionIds.length;
+                const isFull = qCount >= MAX_QUESTIONS_PER_LEVEL;
+                const meetsMin = qCount >= MIN_QUESTIONS_PER_LEVEL;
 
-              return (
-                <div
-                  key={lvl.id}
-                  className="bg-white rounded-xl border border-brand-border p-4 shadow-teacher-card space-y-3"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="w-10 h-10 rounded-xl bg-tint-violet text-brand-primary-ink font-fredoka font-bold text-lg flex items-center justify-center shrink-0">
-                        {lvl.order}
-                      </span>
+                return (
+                  <div
+                    key={lvl.id}
+                    className="bg-white rounded-xl border border-brand-border p-4 shadow-teacher-card space-y-3"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <span className="w-10 h-10 rounded-xl bg-tint-violet text-brand-primary-ink font-fredoka font-bold text-lg flex items-center justify-center shrink-0 mt-0.5">
+                          {lvl.order}
+                        </span>
 
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-fredoka font-bold text-lg text-brand-text">
-                            {lvl.name}: {lvl.category}
-                          </h3>
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-brand-bg text-brand-muted-strong border border-brand-border">
-                            {lvl.requiredSlots || (lvl.order === 5 ? 4 : 3)} Slot Kartu Cerita
-                          </span>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-fredoka font-bold text-lg text-brand-text">
+                              {lvl.name}
+                            </h3>
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-brand-bg text-brand-muted-strong border border-brand-border">
+                              {REQUIRED_SLOTS} Slot Kartu
+                            </span>
+                          </div>
+                          <p className="text-xs text-brand-muted-strong mt-1 leading-relaxed">
+                            {lvl.description}
+                          </p>
+                          {!meetsMin && (
+                            <p className="text-[11px] font-semibold text-brand-yellow-ink mt-1.5 inline-flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                Tambah minimal {MIN_QUESTIONS_PER_LEVEL - qCount} soal lagi (min. {MIN_QUESTIONS_PER_LEVEL} soal) agar level siap dipublikasikan.
+                              </span>
+                            </p>
+                          )}
                         </div>
-                        <p className="text-xs text-brand-muted-strong mt-0.5">
-                          {lvl.description}
-                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3 flex-wrap self-end sm:self-center shrink-0">
+                        {/* Quota Indicator */}
+                        <div className="text-right">
+                          <div className="flex items-center gap-1.5 justify-end">
+                            <span className="text-xs text-brand-muted-strong">Soal:</span>
+                            <span
+                              className={`text-xs font-mono font-bold ${
+                                isFull
+                                  ? 'text-brand-coral-ink'
+                                  : !meetsMin
+                                  ? 'text-brand-yellow-ink'
+                                  : 'text-brand-text'
+                              }`}
+                            >
+                              {qCount}/{MAX_QUESTIONS_PER_LEVEL}
+                            </span>
+                          </div>
+                          <div className="w-24 h-1.5 rounded-full bg-brand-border overflow-hidden mt-1">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                isFull
+                                  ? 'bg-brand-coral-ink'
+                                  : !meetsMin
+                                  ? 'bg-brand-yellow-ink'
+                                  : 'bg-brand-green'
+                              }`}
+                              style={{ width: `${Math.min(100, (qCount / MAX_QUESTIONS_PER_LEVEL) * 100)}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Open Question Editor for this Level */}
+                        <button
+                          type="button"
+                          onClick={() => onOpenEditorForLevel && onOpenEditorForLevel(classroom.id, lvl.order)}
+                          className="h-9 px-3 rounded-lg bg-brand-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-brand-primary-ink transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>{isFull ? 'Kelola Soal' : 'Buat Soal'}</span>
+                        </button>
+
+                        {/* Publish / Draft Status Toggle */}
+                        <button
+                          type="button"
+                          disabled={!meetsMin && lvl.status === 'draft'}
+                          onClick={() => onTogglePublishLevel(lvl.id)}
+                          title={
+                            !meetsMin && lvl.status === 'draft'
+                              ? `Tambahkan minimal ${MIN_QUESTIONS_PER_LEVEL} soal untuk mempublikasikan level`
+                              : ''
+                          }
+                          className={`h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                            lvl.status === 'published'
+                              ? 'bg-tint-green border-brand-green text-brand-green-ink'
+                              : 'bg-tint-yellow border-brand-yellow text-brand-yellow-ink'
+                          }`}
+                        >
+                          {lvl.status === 'published' ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Published</span>
+                            </>
+                          ) : (
+                            <>
+                              <FileEdit className="w-3.5 h-3.5" />
+                              <span>Draft</span>
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 flex-wrap self-end sm:self-center">
-                      {/* Quota Indicator */}
-                      <div className="text-right">
-                        <div className="flex items-center gap-1.5 justify-end">
-                          <span className="text-xs text-brand-muted-strong">Kapasitas:</span>
-                          <span className={`text-xs font-mono font-bold ${isFull ? 'text-brand-coral-ink' : 'text-brand-text'}`}>
-                            {qCount}/10 Soal
-                          </span>
-                        </div>
-                        <div className="w-24 h-1.5 rounded-full bg-brand-border overflow-hidden mt-1">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              isFull
-                                ? 'bg-brand-coral-ink'
-                                : qCount >= 7
-                                ? 'bg-brand-yellow-ink'
-                                : 'bg-brand-primary'
-                            }`}
-                            style={{ width: `${Math.min(100, (qCount / 10) * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Add Question Button */}
-                      <button
-                        type="button"
-                        disabled={isFull}
-                        onClick={() => onOpenEditorForLevel && onOpenEditorForLevel(classroom.id, lvl.order)}
-                        title={isFull ? 'Kapasitas maksimal 10 soal tercapai' : 'Tambah soal ke level ini'}
-                        className="h-9 px-3 rounded-lg bg-tint-primary text-brand-primary-ink text-xs font-semibold inline-flex items-center gap-1 hover:bg-brand-primary hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed border border-brand-primary/30"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>+ Tambah Soal</span>
-                      </button>
-
-                      {/* Publish / Draft Status Toggle */}
-                      <button
-                        type="button"
-                        disabled={lvl.questionIds.length === 0 && lvl.status === 'draft'}
-                        onClick={() => onTogglePublishLevel(lvl.id)}
-                        title={
-                          lvl.questionIds.length === 0
-                            ? 'Tambahkan minimal 1 soal untuk mempublikasikan level'
-                            : ''
-                        }
-                        className={`h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                          lvl.status === 'published'
-                            ? 'bg-tint-green border-brand-green text-brand-green-ink'
-                            : 'bg-tint-yellow border-brand-yellow text-brand-yellow-ink'
-                        }`}
-                      >
-                        {lvl.status === 'published' ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Published</span>
-                          </>
-                        ) : (
-                          <>
-                            <FileEdit className="w-3.5 h-3.5" />
-                            <span>Draft</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Questions inside this level */}
-                  {lvl.questionIds.length > 0 ? (
-                    <div className="pl-0 sm:pl-12 pt-2 border-t border-brand-border space-y-1.5">
-                      {lvl.questionIds.map((qId, qIdx) => {
-                        const q = questions.find((item) => item.id === qId);
-                        if (!q) return null;
-                        return (
-                          <div
-                            key={qId}
-                            className="flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-brand-bg/70 text-xs"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="font-bold text-brand-muted-strong">{qIdx + 1}.</span>
-                              <span className="font-mono font-bold text-brand-violet tabular-nums text-sm">
-                                {q.operation}
-                              </span>
-                              <span className="text-brand-text truncate hidden md:inline">{q.instruction}</span>
-                              <span className="px-2 py-0.5 rounded-full bg-white border border-brand-border text-[11px] font-semibold shrink-0">
-                                {q.source === 'predefined' ? 'Soal Bawaan' : 'Soal Mandiri'}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => onPreviewQuestion(q)}
-                                className="inline-flex items-center gap-1 text-brand-primary-ink font-semibold hover:underline"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>Preview</span>
-                              </button>
-                              {onDeleteQuestionFromLevel && (
+                    {/* Questions inside this level */}
+                    {lvl.questionIds.length > 0 ? (
+                      <div className="pl-0 sm:pl-12 pt-2 border-t border-brand-border space-y-1.5">
+                        {lvl.questionIds.map((qId, qIdx) => {
+                          const q = questions.find((item) => item.id === qId);
+                          if (!q) return null;
+                          return (
+                            <div
+                              key={qId}
+                              className="flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-brand-bg/70 text-xs"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="font-bold text-brand-muted-strong">{qIdx + 1}.</span>
+                                <span className="font-mono font-bold text-brand-violet tabular-nums text-sm shrink-0">
+                                  {q.operation}
+                                </span>
+                                <span className="text-brand-text truncate hidden md:inline">{q.instruction}</span>
+                                <span className="px-2 py-0.5 rounded-full bg-white border border-brand-border text-[11px] font-semibold shrink-0">
+                                  {q.cards?.length || 0} Opsi Kartu
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    if (window.confirm(`Hapus soal "${q.operation}" dari ${lvl.name}?`)) {
-                                      onDeleteQuestionFromLevel(lvl.id, q.id);
-                                    }
-                                  }}
-                                  className="text-brand-coral-ink hover:underline p-1"
-                                  title="Hapus soal dari level ini"
+                                  onClick={() => onPreviewQuestion(q)}
+                                  className="inline-flex items-center gap-1 text-brand-primary-ink font-semibold hover:underline"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>Preview</span>
                                 </button>
-                              )}
+                                {onDeleteQuestionFromLevel && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (window.confirm(`Hapus soal "${q.operation}" dari ${lvl.name}?`)) {
+                                        onDeleteQuestionFromLevel(lvl.id, q.id);
+                                      }
+                                    }}
+                                    className="text-brand-coral-ink hover:underline p-1"
+                                    title="Hapus soal dari level ini"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-brand-muted-strong italic pl-0 sm:pl-12 pt-1">
-                      Belum ada soal di level ini. Klik "+ Tambah Soal" untuk membuat soal baru.
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-brand-muted-strong italic pl-0 sm:pl-12 pt-1">
+                        Belum ada soal di level ini. Klik "Buat Soal" untuk mulai menambahkan (min. {MIN_QUESTIONS_PER_LEVEL}, maks. {MAX_QUESTIONS_PER_LEVEL} soal).
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* TAB 4: Progress Matrix (design.md E.10) */}
+      {/* TAB 4: Progress Matrix */}
       {activeTab === 'progress' && (
         <div className="bg-white rounded-xl border border-brand-border overflow-hidden">
           <div className="overflow-x-auto">
@@ -480,7 +546,7 @@ export function ClassroomDetail({
         </div>
       )}
 
-      {/* TAB 5: Leaderboard Table (design.md E.11 — plain data table, NO podium) */}
+      {/* TAB 5: Leaderboard Table */}
       {activeTab === 'leaderboard' && (
         <div className="space-y-3">
           <div className="bg-white rounded-xl border border-brand-border overflow-hidden">
@@ -516,6 +582,96 @@ export function ClassroomDetail({
           <p className="text-xs text-brand-muted-strong">
             Aturan peringkat: Total skor terbaik tertinggi → Jumlah soal selesai terbanyak → Jumlah percobaan lebih sedikit.
           </p>
+        </div>
+      )}
+
+      {/* Add Level Modal (Choose from Fixed Level 1 - 5) */}
+      {addLevelModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(51,51,68,0.55)] overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setAddLevelModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-white rounded-2xl border border-brand-border p-6 shadow-2xl my-auto max-h-[90vh] overflow-y-auto animate-pop-in space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-fredoka text-xl font-bold text-brand-text">
+                  Tambah Level ke {classroom.name}
+                </h2>
+                <p className="text-xs text-brand-muted-strong mt-0.5">
+                  Penambahan level dilakukan secara berurutan dari Level 1 hingga Level 5 (masing-masing wajib 3 slot kartu).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddLevelModalOpen(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-brand-bg shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {FIXED_LEVEL_CONFIGS.map((cfg) => {
+                const alreadyExists = existingLevelOrders.includes(cfg.order);
+                const isNextAllowed = !alreadyExists && cfg.order === nextAllowedLevelOrder;
+                const isLockedBySequence = !alreadyExists && cfg.order > nextAllowedLevelOrder;
+
+                return (
+                  <div
+                    key={cfg.order}
+                    className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      alreadyExists || isLockedBySequence
+                        ? 'bg-brand-bg/60 border-brand-border opacity-60'
+                        : 'bg-white border-brand-primary/60 ring-1 ring-brand-primary/15'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-fredoka font-bold text-base text-brand-text">
+                          {cfg.name}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-brand-bg text-brand-muted-strong border border-brand-border">
+                          {REQUIRED_SLOTS} Slot Kartu
+                        </span>
+                      </div>
+                      <p className="text-xs text-brand-muted-strong leading-relaxed">
+                        {cfg.description}
+                      </p>
+                      <p className="text-[11px] font-mono text-brand-violet font-semibold">
+                        Contoh rumus: {cfg.formulaExample}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!isNextAllowed}
+                      onClick={() => {
+                        onAddLevelToClassroom(classroom.id, cfg.order);
+                        setAddLevelModalOpen(false);
+                      }}
+                      className="h-9 px-4 rounded-lg bg-brand-primary text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-brand-primary-ink shrink-0 disabled:bg-brand-disabled disabled:text-brand-muted-strong disabled:cursor-not-allowed"
+                    >
+                      {alreadyExists ? (
+                        <span>Sudah Ada</span>
+                      ) : isLockedBySequence ? (
+                        <span>Tambah Level {cfg.order - 1} Dulu</span>
+                      ) : (
+                        <>
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Tambahkan</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 

@@ -129,7 +129,7 @@ export function StudentShell({
                   <div>
                     <p className="text-xl font-bold text-brand-text">{student.name}</p>
                     <p className="text-base text-brand-muted-strong">
-                      {classroom?.name} • Kelas {classroom?.grade} SD
+                      {classroom?.name}
                     </p>
                     <p className="text-sm text-brand-muted-strong mt-0.5">
                       Bergabung sejak {student.joinedAt}

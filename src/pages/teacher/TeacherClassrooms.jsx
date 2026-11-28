@@ -4,7 +4,6 @@ import { Plus, Copy, Check, X, ArrowRight } from 'lucide-react';
 export function TeacherClassrooms({ classrooms, students, levels, onCreateClassroom, onOpenClassroom }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
-  const [grade, setGrade] = useState(4);
   const [description, setDescription] = useState('');
   const [copiedId, setCopiedId] = useState(null);
 
@@ -17,9 +16,8 @@ export function TeacherClassrooms({ classrooms, students, levels, onCreateClassr
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onCreateClassroom({ name: name.trim(), grade, description: description.trim() });
+    onCreateClassroom({ name: name.trim(), description: description.trim() });
     setName('');
-    setGrade(4);
     setDescription('');
     setModalOpen(false);
   };
@@ -32,7 +30,7 @@ export function TeacherClassrooms({ classrooms, students, levels, onCreateClassr
             Manajemen Kelas
           </h1>
           <p className="text-sm text-brand-muted-strong mt-1">
-            Buat kelas baru, bagikan kode kelas, dan atur level belajar untuk siswa.
+            Buat kelas baru, bagikan kode kelas, lalu pilih atau tambahkan level untuk membuat soal.
           </p>
         </div>
         <button
@@ -52,7 +50,6 @@ export function TeacherClassrooms({ classrooms, students, levels, onCreateClassr
             <thead>
               <tr className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted-strong">
                 <th className="py-3 px-4">Nama Kelas</th>
-                <th className="py-3 px-4">Tingkat</th>
                 <th className="py-3 px-4">Kode Kelas</th>
                 <th className="py-3 px-4">Siswa</th>
                 <th className="py-3 px-4">Level (Aktif/Total)</th>
@@ -73,11 +70,6 @@ export function TeacherClassrooms({ classrooms, students, levels, onCreateClassr
                       <div className="text-xs font-normal text-brand-muted-strong truncate max-w-xs">
                         {cls.description}
                       </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full bg-tint-violet text-brand-primary-ink text-xs font-semibold">
-                        Kelas {cls.grade}
-                      </span>
                     </td>
                     <td className="py-3 px-4">
                       <button
@@ -108,7 +100,7 @@ export function TeacherClassrooms({ classrooms, students, levels, onCreateClassr
                         onClick={() => onOpenClassroom(cls.id)}
                         className="inline-flex items-center gap-1 px-3 h-8 rounded-lg border border-brand-primary text-brand-primary-ink text-xs font-semibold hover:bg-tint-primary/50"
                       >
-                        <span>Detail</span>
+                        <span>Detail & Level</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </td>
@@ -151,31 +143,9 @@ export function TeacherClassrooms({ classrooms, students, levels, onCreateClassr
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Kelas 4C"
+                  placeholder="Contoh: Kelas C"
                   className="w-full h-10 px-3 rounded-[10px] border border-brand-border text-sm"
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-brand-text mb-1.5">
-                  Tingkat Kelas SD
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[4, 5, 6].map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => setGrade(g)}
-                      className={`h-10 rounded-[10px] border text-sm font-semibold transition-colors ${
-                        grade === g
-                          ? 'bg-brand-primary text-white border-brand-primary'
-                          : 'bg-white text-brand-text border-brand-border hover:bg-brand-bg'
-                      }`}
-                    >
-                      Kelas {g}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <div>
@@ -186,7 +156,7 @@ export function TeacherClassrooms({ classrooms, students, levels, onCreateClassr
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Contoh: Latihan soal cerita semester ganjil"
+                  placeholder="Contoh: Latihan soal cerita penalaran matematika"
                   className="w-full p-3 rounded-[10px] border border-brand-border text-sm"
                 />
               </div>

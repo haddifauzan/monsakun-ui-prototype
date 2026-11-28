@@ -25,7 +25,7 @@ export function JoinPage({
     const cleaned = code.trim().toUpperCase();
     const found = classrooms.find((c) => c.code.toUpperCase() === cleaned);
     if (!found) {
-      setError('Kode kelas tidak ditemukan. Cek lagi ya! (Contoh kode: KLS4A2)');
+      setError('Kode kelas tidak ditemukan. Cek lagi ya! (Contoh kode: MTKA01)');
       return;
     }
     setError('');
@@ -49,15 +49,25 @@ export function JoinPage({
       {/* Geometric math background texture */}
       <MathBgTexture opacity="opacity-[0.08]" />
 
-      <header className="relative z-10 max-w-[1120px] w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <header className="relative z-10 max-w-[1120px] w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
         <BrandLogo variant="light" onClick={onBackToLanding} />
-        <button
-          type="button"
-          onClick={onGoToTeacherLogin}
-          className="text-white/90 hover:text-white underline text-base font-medium"
-        >
-          Saya Guru →
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-sm sm:text-base font-semibold transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Kembali ke Beranda</span>
+          </button>
+          <button
+            type="button"
+            onClick={onGoToTeacherLogin}
+            className="text-white/90 hover:text-white underline text-sm sm:text-base font-medium"
+          >
+            Saya Guru →
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 pb-12">
@@ -87,7 +97,7 @@ export function JoinPage({
                     Kamu sudah di {existingClassroom.name}!
                   </h1>
                   <p className="text-base text-brand-muted-strong">
-                    Masuk sebagai <strong className="text-brand-text">{existingStudent.name}</strong> (Kelas {existingClassroom.grade} SD).
+                    Masuk sebagai <strong className="text-brand-text">{existingStudent.name}</strong>.
                   </p>
                 </div>
 
@@ -129,7 +139,7 @@ export function JoinPage({
                       setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
                       setError('');
                     }}
-                    placeholder="KLS4A2"
+                    placeholder="MTKA01"
                     autoCapitalize="characters"
                     autoComplete="off"
                     className="w-full h-16 px-4 rounded-2xl border-2 border-brand-border text-center text-3xl font-bold tracking-[0.25em] uppercase text-brand-violet placeholder:text-brand-muted/40 focus:border-brand-primary"
@@ -140,12 +150,12 @@ export function JoinPage({
                     <button
                       type="button"
                       onClick={() => {
-                        setCode('KLS4A2');
+                        setCode('MTKA01');
                         setError('');
                       }}
                       className="px-2.5 py-0.5 rounded-full bg-tint-violet text-brand-primary-ink font-bold hover:bg-tint-primary"
                     >
-                      KLS4A2
+                      MTKA01
                     </button>
                   </div>
                 </div>
@@ -165,15 +175,22 @@ export function JoinPage({
                   <span>Lanjut</span>
                   <ArrowRight className="w-5 h-5" />
                 </button>
+
+                <button
+                  type="button"
+                  onClick={onBackToLanding}
+                  className="w-full h-11 rounded-full text-brand-primary-ink font-semibold text-base inline-flex items-center justify-center gap-1.5 hover:bg-tint-primary/60"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Kembali ke Halaman Utama</span>
+                </button>
               </form>
             ) : (
               <form onSubmit={handleJoinSubmit} className="space-y-5">
                 <div className="flex items-center justify-center">
                   <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-tint-green text-brand-green-ink font-bold text-base">
                     <CheckCircle2 className="w-5 h-5" />
-                    <span>
-                      {matchedClass.name} (Kelas {matchedClass.grade} SD)
-                    </span>
+                    <span>{matchedClass.name}</span>
                   </span>
                 </div>
 

@@ -50,7 +50,7 @@ export function LandingPage({ onSelectStudent, onSelectTeacher }) {
 
           <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-violet text-white font-semibold text-sm mb-4">
             <Sparkles className="w-4 h-4 text-brand-yellow" />
-            <span>Permainan Soal Cerita Matematika SD Kelas 4–6</span>
+            <span>Permainan Soal Cerita Matematika</span>
           </span>
 
           <h1 className="text-4xl sm:text-[54px] font-bold text-white leading-[1.1] tracking-tight mb-4">
@@ -61,24 +61,14 @@ export function LandingPage({ onSelectStudent, onSelectTeacher }) {
             Belajar penalaran matematika jadi seru dengan menyusun kartu kalimat menjadi soal cerita yang tepat. Tanpa password untuk siswa, mudah dikelola oleh guru.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="flex items-center justify-center">
             <button
               type="button"
               onClick={onSelectStudent}
-              className="w-full sm:w-auto h-14 px-8 rounded-full bg-brand-yellow text-brand-text font-bold text-xl inline-flex items-center justify-center gap-2.5 shadow-btn-press student-btn"
+              className="w-full sm:w-auto h-14 px-10 rounded-full bg-brand-yellow text-brand-text font-bold text-xl inline-flex items-center justify-center gap-2.5 shadow-btn-press student-btn"
             >
               <Play className="w-6 h-6 fill-current" />
-              <span>Saya Siswa</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onSelectTeacher}
-              className="w-full sm:w-auto h-14 px-8 rounded-full bg-white text-brand-primary-ink font-bold text-xl inline-flex items-center justify-center gap-2.5 shadow-btn-press student-btn"
-            >
-              <GraduationCap className="w-6 h-6" />
-              <span>Saya Guru</span>
-              <ArrowRight className="w-5 h-5" />
+              <span>Mulai</span>
             </button>
           </div>
         </div>
