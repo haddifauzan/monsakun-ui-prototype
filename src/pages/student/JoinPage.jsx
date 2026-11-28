@@ -51,23 +51,13 @@ export function JoinPage({
 
       <header className="relative z-10 max-w-[1120px] w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
         <BrandLogo variant="light" onClick={onBackToLanding} />
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBackToLanding}
-            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-sm sm:text-base font-semibold transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Beranda</span>
-          </button>
-          <button
-            type="button"
-            onClick={onGoToTeacherLogin}
-            className="text-white/90 hover:text-white underline text-sm sm:text-base font-medium"
-          >
-            Saya Guru →
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onGoToTeacherLogin}
+          className="text-white/90 hover:text-white underline text-sm sm:text-base font-medium"
+        >
+          Saya Guru →
+        </button>
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 pb-12">
