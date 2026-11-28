@@ -209,7 +209,7 @@ export function PlayBoard({
       }
       setShaking(true);
       setTimeout(() => setShaking(false), 300);
-      setHintAvailable(true);
+      setHintAvailable(Boolean(res.hintAvailable));
       setFeedback({ type: 'incorrect' });
       setAnnouncement('Belum tepat. Coba lagi ya! Kartu tetap berada di kotak agar bisa diperbaiki.');
     }
@@ -438,14 +438,16 @@ export function PlayBoard({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={handleOpenHint}
-                className="h-11 px-5 rounded-full bg-[#438FE8] text-white font-semibold text-base inline-flex items-center gap-2 shadow-[0_3px_0_#2C6FC2] hover:brightness-[1.04] active:translate-y-[2px]"
-              >
-                <Lightbulb className="w-4 h-4" />
-                <span>Petunjuk</span>
-              </button>
+              {hintAvailable && (
+                <button
+                  type="button"
+                  onClick={handleOpenHint}
+                  className="h-11 px-5 rounded-full bg-[#438FE8] text-white font-semibold text-base inline-flex items-center gap-2 shadow-[0_3px_0_#2C6FC2] hover:brightness-[1.04] active:translate-y-[2px]"
+                >
+                  <Lightbulb className="w-4 h-4" />
+                  <span>Petunjuk</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setFeedback(null)}
@@ -457,9 +459,9 @@ export function PlayBoard({
           </div>
         )}
 
-        {/* Action Row: Hint (when available) + Submit CTA */}
+        {/* Action Row: Hint (ONLY after >= 1 incorrect check) + Submit CTA */}
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          {(hintAvailable || (previewMode && question.hasHint)) && (
+          {hintAvailable && (
             <button
               type="button"
               onClick={handleOpenHint}
